@@ -62,7 +62,7 @@ Nel karaoke il pulsante **Solo testo** porta il brano a tutto schermo: si vedono
 
 Se la musica è in riproduzione il testo segue la voce. Se la musica è ferma il testo scorre lo stesso, allo stesso ritmo: così si può leggere senza audio. Con la barra spaziatrice si mette in pausa e si riprende; con Esc si torna al karaoke.
 
-I tempi delle righe non sono inventati: il sito legge la traccia, trova dove canta la voce (i fraseggi) e dove parte ogni verso (gli attacchi), e allinea il testo su quelli. Così il cronometro parte dopo l'intro e ogni riga entra con la voce.
+I tempi delle righe non sono inventati: il sito legge la traccia, trova i pezzi in cui canta la voce (i fraseggi) e distribuisce i versi su quel tempo, così il cronometro parte dopo l'intro e ogni riga entra dentro un pezzo cantato. La misura è semplice di proposito: un aggancio più fine agli attacchi della voce è stato provato e tolto, perché non migliorava l'allineamento.
 
 I tempi misurati stanno nel campo `tempi` di `catalogo.json`, quindi la pagina li usa subito. Anche l'**Area autore** li misura prima di salvare: quando premi «Pubblica», il sito legge l'MP3 che hai scelto, trova la voce e scrive i tempi insieme al brano. Il brano nuovo nasce già sincronizzato, per tutti. Il pannello **Regia dei tempi** serve solo per ritocchi: si segna l'inizio di una riga e quel tempo vince su tutto.
 
