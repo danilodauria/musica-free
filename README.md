@@ -52,7 +52,9 @@ Ogni scheda ha il pulsante **Canta con il karaoke**. Il pannello mostra il testo
 - testo più grande o più piccolo e schermo intero;
 - tasti rapidi: barra spaziatrice per avviare, frecce per le righe, Esc per chiudere.
 
-I tempi partono da una stima automatica, calcolata sulla durata del brano. Nel pannello **Regia dei tempi** si può segnare il minuto esatto dell'inizio di ogni riga: i tempi restano salvati su quel dispositivo.
+I tempi delle righe non sono inventati: il sito legge la traccia, trova dove canta la voce (i fraseggi) e dove parte ogni verso (gli attacchi), e allinea il testo su quelli. Così il cronometro parte dopo l'intro e ogni riga entra con la voce.
+
+I tempi misurati stanno nel campo `tempi` di `catalogo.json`, quindi la pagina li usa subito. Per un brano nuovo la misura si fa nel browser al primo ascolto e resta salvata sul dispositivo. Il pannello **Regia dei tempi** serve solo per ritocchi: si segna l'inizio di una riga e quel tempo vince su tutto.
 
 ## Jukebox
 

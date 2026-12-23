@@ -198,6 +198,187 @@
     return tempi;
   }
 
+  /* --- Analisi della traccia: trova i momenti in cui canta la voce --- */
+
+  function fft(ri, ii) {
+    var n = ri.length, i, j, bit, t;
+    for (i = 1, j = 0; i < n; i++) {
+      bit = n >> 1;
+      for (; j & bit; bit >>= 1) j ^= bit;
+      j ^= bit;
+      if (i < j) {
+        t = ri[i]; ri[i] = ri[j]; ri[j] = t;
+        t = ii[i]; ii[i] = ii[j]; ii[j] = t;
+      }
+    }
+    for (var len = 2; len <= n; len <<= 1) {
+      var ang = -2 * Math.PI / len;
+      var wr = Math.cos(ang), wi = Math.sin(ang);
+      var mezzo = len >> 1;
+      for (i = 0; i < n; i += len) {
+        var cr = 1, ci = 0;
+        for (var k = 0; k < mezzo; k++) {
+          var ur = ri[i + k], ui = ii[i + k];
+          var xr = ri[i + k + mezzo], xi = ii[i + k + mezzo];
+          var vr = xr * cr - xi * ci;
+          var vi = xr * ci + xi * cr;
+          ri[i + k] = ur + vr; ii[i + k] = ui + vi;
+          ri[i + k + mezzo] = ur - vr; ii[i + k + mezzo] = ui - vi;
+          var ncr = cr * wr - ci * wi;
+          ci = cr * wi + ci * wr; cr = ncr;
+        }
+      }
+    }
+  }
+
+  function percentuale(lista, p) {
+    var copia = lista.slice().sort(function (a, b) { return a - b; });
+    var i = Math.min(copia.length - 1, Math.max(0, Math.round((copia.length - 1) * p)));
+    return copia[i];
+  }
+
+  /* restituisce l'elenco dei fraseggi cantati, in secondi */
+  function fraseggiCantati(audio) {
+    var sorgente = audio.getChannelData(0);
+    var sr = audio.sampleRate;
+    var passo = Math.max(1, Math.round(sr / 8000));
+    var n = Math.floor(sorgente.length / passo);
+    var segnale = new Float32Array(n);
+    for (var i = 0; i < n; i++) {
+      var somma = 0;
+      for (var k = 0; k < passo; k++) somma += sorgente[i * passo + k];
+      segnale[i] = somma / passo;
+    }
+    var fs = sr / passo;
+    var N = 512, hop = Math.max(64, Math.round(fs * 0.032));
+    var ri = new Float32Array(N), ii = new Float32Array(N);
+    var hann = new Float32Array(N);
+    for (var h = 0; h < N; h++) hann[h] = 0.5 - 0.5 * Math.cos((2 * Math.PI * h) / (N - 1));
+    var bLo = Math.max(1, Math.round(280 / (fs / N)));
+    var bHi = Math.round(3600 / (fs / N));
+    var bTot = Math.max(2, Math.round(70 / (fs / N)));
+    var bBassi = Math.round(180 / (fs / N));
+    var db = [], ratio = [], tempi = [];
+    for (var pos = 0; pos + N <= segnale.length; pos += hop) {
+      for (var q = 0; q < N; q++) { ri[q] = segnale[pos + q] * hann[q]; ii[q] = 0; }
+      fft(ri, ii);
+      var tot = 0, voc = 0, bassi = 0;
+      for (var b = bTot; b < N / 2; b++) {
+        var e = ri[b] * ri[b] + ii[b] * ii[b];
+        tot += e;
+        if (b >= bLo && b <= bHi) voc += e;
+        if (b <= bBassi) bassi += e;
+      }
+      db.push(10 * Math.log10(tot + 1e-9));
+      ratio.push(tot > 0 ? voc / tot : 0);
+      tempi.push(pos / fs);
+    }
+    if (!db.length) return { pezzi: [], attacchi: [] };
+    var pavimento = percentuale(db, 0.2);
+    var cima = percentuale(db, 0.95);
+    var soglia = pavimento + 0.25 * (cima - pavimento);
+    var attivo = db.map(function (v, i2) { return v > soglia && ratio[i2] > 0.30; });
+    // attacchi: dove l'energia della voce risale, cioè dove parte un verso
+    var attacchi = [], ultimoAttacco = -9;
+    var dBvoce = db.map(function (v, i3) { return 10 * Math.log10((ratio[i3] * Math.pow(10, v / 10)) + 1e-9); });
+    for (var a = 3; a < dBvoce.length; a++) {
+      if (!attivo[a]) continue;
+      if (dBvoce[a] - dBvoce[a - 3] > 2.2 && tempi[a] - ultimoAttacco > 0.34) {
+        attacchi.push(tempi[a]);
+        ultimoAttacco = tempi[a];
+      }
+    }
+    // unisco i fotogrammi vicini e scarto i pezzi troppo corti
+    var pezzi = [], inCorso = null;
+    for (var f = 0; f < attivo.length; f++) {
+      if (attivo[f]) {
+        if (!inCorso) inCorso = { inizio: tempi[f], fine: tempi[f] };
+        else inCorso.fine = tempi[f];
+      } else if (inCorso) {
+        pezzi.push(inCorso); inCorso = null;
+      }
+    }
+    if (inCorso) pezzi.push(inCorso);
+    var uniti = [];
+    pezzi.forEach(function (p) {
+      var ultimo = uniti[uniti.length - 1];
+      if (ultimo && p.inizio - ultimo.fine < 0.55) ultimo.fine = p.fine;
+      else uniti.push({ inizio: p.inizio, fine: p.fine });
+    });
+    return { pezzi: uniti.filter(function (p) { return (p.fine - p.inizio) >= 0.30; }), attacchi: attacchi };
+  }
+
+  /* distribuisce le righe del testo sul tempo in cui si canta davvero */
+  function allineaRighe(righe, pezzi, attacchi, durata) {
+    var tempi = new Array(righe.length);
+    if (!pezzi.length) return stimaTempi(righe, durata);
+    var cantabile = pezzi.filter(function (p) { return (p.fine - p.inizio) >= 0.45; });
+    if (!cantabile.length) cantabile = pezzi;
+    var totale = 0;
+    cantabile.forEach(function (p) { totale += (p.fine - p.inizio); });
+    var indici = [];
+    for (var i = 0; i < righe.length; i++) indici.push(eSezione(righe[i]) ? null : i);
+    var cantabili = indici.filter(function (x) { return x !== null; });
+    var L = cantabili.length || 1;
+    cantabili.forEach(function (riga, pos) {
+      // posizione della riga sul tempo cantato, pesata sulla durata dei fraseggi
+      var t = (pos / L) * totale;
+      var acc = 0, s = 0;
+      for (; s < cantabile.length - 1; s++) {
+        var durataPezzo = cantabile[s].fine - cantabile[s].inizio;
+        if (t <= acc + durataPezzo) break;
+        acc += durataPezzo;
+      }
+      var d = cantabile[s].fine - cantabile[s].inizio;
+      var dentro = d > 0 ? Math.min(0.92, Math.max(0, (t - acc) / d)) : 0;
+      var quando = cantabile[s].inizio + d * dentro;
+      // aggancio all'attacco più vicino: la riga entra con la voce
+      var migliore = null, scartoMin = 0.75;
+      for (var w = 0; w < attacchi.length; w++) {
+        var sc = Math.abs(attacchi[w] - quando);
+        if (sc < scartoMin) { scartoMin = sc; migliore = attacchi[w]; }
+      }
+      if (migliore !== null && migliore >= cantabile[s].inizio - 0.2 && migliore <= cantabile[s].fine + 0.2) quando = migliore;
+      tempi[riga] = Math.round(quando * 100) / 100;
+    });
+    // due versi non possono entrare quasi insieme: almeno 0,45 secondi l'uno dall'altro
+    var ultimo = -99;
+    cantabili.forEach(function (riga) {
+      if (tempi[riga] < ultimo + 0.45) tempi[riga] = Math.round((ultimo + 0.45) * 100) / 100;
+      ultimo = tempi[riga];
+    });
+    // le targhette [Strofa] prendono il tempo della riga dopo
+    for (var j = righe.length - 1; j >= 0; j--) {
+      if (tempi[j] !== null && tempi[j] !== undefined) continue;
+      var dopo = j + 1;
+      while (dopo < righe.length && (tempi[dopo] === null || tempi[dopo] === undefined)) dopo++;
+      if (dopo < righe.length) tempi[j] = Math.max(0, Math.round((tempi[dopo] - 0.15) * 100) / 100);
+      else if (j > 0 && tempi[j - 1] !== undefined && tempi[j - 1] !== null) tempi[j] = Math.round((tempi[j - 1] + 2) * 100) / 100;
+      else tempi[j] = 0;
+    }
+    for (var z = 1; z < tempi.length; z++) if (tempi[z] < tempi[z - 1]) tempi[z] = tempi[z - 1];
+    return tempi;
+  }
+
+  function analizzaTraccia(url, righe) {
+    var Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return Promise.reject(new Error("Audio non disponibile"));
+    return fetch(url).then(function (r) {
+      if (!r.ok) throw new Error("Traccia non trovata");
+      return r.arrayBuffer();
+    }).then(function (buf) {
+      var ctx = new Ctx();
+      return ctx.decodeAudioData(buf).then(function (audio) {
+        var trovati = fraseggiCantati(audio);
+        var tempi = allineaRighe(righe, trovati.pezzi, trovati.attacchi, audio.duration);
+        if (ctx.close) ctx.close();
+        return { tempi: tempi, pezzi: trovati.pezzi, attacchi: trovati.attacchi, durata: audio.duration };
+      });
+    });
+  }
+
+  window.MFAnalisi = function (url, righe) { return analizzaTraccia(url, righe); };
+
   function tempiDi(id) {
     var salvati = leggi("mf-tempi-" + id, "");
     if (salvati) {
@@ -216,8 +397,43 @@
   function preparaTempi() {
     var durata = durataNota() || 210;
     var b = kar.brano;
-    var salvati = tempiDi(b.id);
-    kar.tempi = (salvati && salvati.length === kar.righe.length) ? salvati.slice() : stimaTempi(kar.righe, durata);
+    var n = kar.righe.length;
+    var tempi = null;
+
+    // 1. i tempi segnati a mano valgono di più di tutto
+    var manuali = tempiDi(b.id);
+    if (manuali && manuali.length === n) tempi = manuali.slice();
+
+    // 2. i tempi misurati sulla traccia e già salvati
+    if (!tempi && Array.isArray(b.tempi) && b.tempi.length === n) tempi = b.tempi.slice();
+
+    // 3. i tempi misurati in questo browser, la volta prima
+    if (!tempi) {
+      var auto = leggi("mf-auto-" + b.id, "");
+      if (auto) {
+        try {
+          var a = JSON.parse(auto);
+          if (Array.isArray(a) && a.length === n) tempi = a;
+        } catch (e) {}
+      }
+    }
+
+    if (tempi) {
+      kar.tempi = tempi;
+    } else {
+      // 4. nessun tempo pronto: parte la stima e intanto misuro la traccia
+      kar.tempi = stimaTempi(kar.righe, durata);
+      var idBrano = b.id;
+      analizzaTraccia(b.file_mp3, kar.righe).then(function (r) {
+        if (!kar.brano || kar.brano.id !== idBrano) return;
+        if (!r.tempi || r.tempi.length !== kar.righe.length) return;
+        kar.tempi = r.tempi;
+        scrivi("mf-auto-" + idBrano, JSON.stringify(r.tempi));
+        kar.indice = -1;
+        aggiorna();
+      }).catch(function () {});
+    }
+
     kar.scartoVal = parseFloat(leggi("mf-scarto-" + b.id, "0")) || 0;
     if (kar.scarto) kar.scarto.textContent = (kar.scartoVal > 0 ? "+" : "") + kar.scartoVal.toFixed(1) + " s";
   }
