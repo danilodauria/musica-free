@@ -292,21 +292,11 @@
       ratio.push(tot > 0 ? voc / tot : 0);
       tempi.push(pos / fs);
     }
-    if (!db.length) return { pezzi: [], attacchi: [] };
+    if (!db.length) return [];
     var pavimento = percentuale(db, 0.2);
     var cima = percentuale(db, 0.95);
     var soglia = pavimento + 0.25 * (cima - pavimento);
     var attivo = db.map(function (v, i2) { return v > soglia && ratio[i2] > 0.30; });
-    // attacchi: dove l'energia della voce risale, cioè dove parte un verso
-    var attacchi = [], ultimoAttacco = -9;
-    var dBvoce = db.map(function (v, i3) { return 10 * Math.log10((ratio[i3] * Math.pow(10, v / 10)) + 1e-9); });
-    for (var a = 3; a < dBvoce.length; a++) {
-      if (!attivo[a]) continue;
-      if (dBvoce[a] - dBvoce[a - 3] > 2.2 && tempi[a] - ultimoAttacco > 0.34) {
-        attacchi.push(tempi[a]);
-        ultimoAttacco = tempi[a];
-      }
-    }
     // unisco i fotogrammi vicini e scarto i pezzi troppo corti
     var pezzi = [], inCorso = null;
     for (var f = 0; f < attivo.length; f++) {
@@ -324,11 +314,11 @@
       if (ultimo && p.inizio - ultimo.fine < 0.55) ultimo.fine = p.fine;
       else uniti.push({ inizio: p.inizio, fine: p.fine });
     });
-    return { pezzi: uniti.filter(function (p) { return (p.fine - p.inizio) >= 0.30; }), attacchi: attacchi };
+    return uniti.filter(function (p) { return (p.fine - p.inizio) >= 0.30; });
   }
 
   /* distribuisce le righe del testo sul tempo in cui si canta davvero */
-  function allineaRighe(righe, pezzi, attacchi, durata) {
+  function allineaRighe(righe, pezzi, durata) {
     var tempi = new Array(righe.length);
     if (!pezzi.length) return stimaTempi(righe, durata);
     var cantabile = pezzi.filter(function (p) { return (p.fine - p.inizio) >= 0.45; });
@@ -350,15 +340,7 @@
       }
       var d = cantabile[s].fine - cantabile[s].inizio;
       var dentro = d > 0 ? Math.min(0.92, Math.max(0, (t - acc) / d)) : 0;
-      var quando = cantabile[s].inizio + d * dentro;
-      // aggancio all'attacco più vicino: la riga entra con la voce
-      var migliore = null, scartoMin = 0.75;
-      for (var w = 0; w < attacchi.length; w++) {
-        var sc = Math.abs(attacchi[w] - quando);
-        if (sc < scartoMin) { scartoMin = sc; migliore = attacchi[w]; }
-      }
-      if (migliore !== null && migliore >= cantabile[s].inizio - 0.2 && migliore <= cantabile[s].fine + 0.2) quando = migliore;
-      tempi[riga] = Math.round(quando * 100) / 100;
+      tempi[riga] = Math.round((cantabile[s].inizio + d * dentro) * 100) / 100;
     });
     // due versi non possono entrare quasi insieme: almeno 0,45 secondi l'uno dall'altro
     var ultimo = -99;
@@ -388,10 +370,10 @@
       ctx.decodeAudioData(buf,
         function (audio) {
           try {
-            var trovati = fraseggiCantati(audio);
-            var tempi = allineaRighe(righe, trovati.pezzi, trovati.attacchi, audio.duration);
+            var pezzi = fraseggiCantati(audio);
+            var tempi = allineaRighe(righe, pezzi, audio.duration);
             if (ctx.close) ctx.close();
-            ok({ tempi: tempi, pezzi: trovati.pezzi, attacchi: trovati.attacchi, durata: audio.duration });
+            ok({ tempi: tempi, pezzi: pezzi, durata: audio.duration });
           } catch (e) {
             if (ctx.close) ctx.close();
             ko(e);
