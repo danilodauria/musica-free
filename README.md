@@ -39,6 +39,29 @@ Ogni nuova annata si aggiunge come `archivio/ANNO/...`. Ogni tipologia ha la sua
 - Testo integrale di ogni brano, da leggere sul telefono o sul computer.
 - Pulsante **A+** per ingrandire il testo.
 
+## Karaoke
+
+Ogni scheda ha il pulsante **Canta con il karaoke**. Il pannello mostra il testo una riga alla volta, come il vecchio vanBasco's Karaoke Player:
+
+- riga corrente grande e centrata, riga prima e riga dopo più piccole;
+- nome della sezione in alto (Strofa, Ritornello, Bridge…);
+- barra del punto del brano, tempo trascorso e durata;
+- pulsanti riga indietro, riga avanti, ricomincia, brano prima e brano dopo;
+- velocità dal 70% al 120% (non cambia l'altezza), tono da −6 a +6 semitoni (cambia altezza e velocità, come un nastro), volume;
+- scarto dei tempi a passi di 0,2 secondi, se il testo arriva prima o dopo la voce;
+- testo più grande o più piccolo e schermo intero;
+- tasti rapidi: barra spaziatrice per avviare, frecce per le righe, Esc per chiudere.
+
+I tempi partono da una stima automatica, calcolata sulla durata del brano. Nel pannello **Regia dei tempi** si può segnare il minuto esatto dell'inizio di ogni riga: i tempi restano salvati su quel dispositivo.
+
+## Jukebox
+
+Il pulsante **Jukebox** apre il vecchio jukebox del bar, rifatto per il web: una griglia di tasti da A1 a A8, il disco che gira, il display fosforescente, la coda dei dischi, i gettoni (gratis, offerti dalla casa), il pulsante Sorpresa, il volume e l'elenco dei dischi già suonati. Ogni disco costa un gettone: finiti i gettoni si preme «Inserisci gettone» e si riparte. Dai tasti oppure dai pulsanti **Aggiungi al jukebox** nelle schede.
+
+## Like e download
+
+Ogni brano ha il pulsante **Mi piace** e il numero di **download** fatti. Il like è anonimo: nessun account, nessun cookie, e un like per browser. I due numeri arrivano da [Abacus](https://abacus.jasoncameron.dev/), un contatore pubblico gratuito che non richiede registrazione. Se il servizio non risponde, al posto del numero compare un trattino e il sito funziona lo stesso.
+
 ## Area Autore
 
 Il pulsante **Area autore · carica un brano** (in alto e nel piede della pagina) apre lo Studio autore. Serve un **GitHub Fine-Grained Personal Access Token** con il solo permesso `Contents: Read and write` sul repository `musica-free`.

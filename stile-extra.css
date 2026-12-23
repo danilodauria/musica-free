@@ -1,0 +1,111 @@
+/* Stili per Karaoke, Jukebox e contatori di Musica Free.
+   Usano le stesse variabili di colore di index.html. */
+
+/* ---------- Contatori e pulsanti sociali dentro la scheda ---------- */
+.sociale{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:2px}
+.like{display:inline-flex;align-items:center;gap:8px;font:700 .88rem var(--f-body);border:1px solid var(--linea);background:var(--bg);color:var(--brace);border-radius:99px;padding:7px 14px;cursor:pointer}
+.like:hover{background:var(--morbido)}
+.like .cuore{font-size:1.05rem;line-height:1}
+.like.messo{background:var(--morbido);border-color:var(--fuoco);color:var(--brace);cursor:default}
+.like .num,.scaricamenti .num{font-family:var(--f-mono);font-size:.82rem}
+.scaricamenti{display:inline-flex;align-items:center;gap:6px;font-size:.82rem;color:var(--ink2);font-family:var(--f-mono)}
+.azioni-extra{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.azioni-extra button{font:700 .84rem var(--f-body);border:1px solid var(--linea);background:var(--foglio);color:var(--ink);border-radius:9px;padding:7px 12px;cursor:pointer}
+.azioni-extra button:hover{border-color:var(--fuoco);color:var(--brace)}
+.azioni-extra button.oro{background:var(--notte);color:var(--alba);border-color:var(--notte)}
+.azioni-extra button.oro:hover{background:var(--notte2);color:#fff}
+
+/* ---------- Karaoke ---------- */
+dialog.karaoke, dialog.jukebox{border:0;padding:0;max-width:none;max-height:none;width:100%;height:100%;background:var(--notte);color:#f2f6f8;border-radius:0}
+dialog.karaoke::backdrop, dialog.jukebox::backdrop{background:rgba(10,18,24,.85)}
+.kar{display:grid;grid-template-rows:auto 1fr auto;gap:12px;height:100%;padding:14px clamp(12px,2vw,28px) 18px;box-sizing:border-box}
+.kar-testa{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.kar-testa h2{font-family:var(--f-display);font-size:clamp(1.1rem,2.2vw,1.6rem);color:#fff;margin:0}
+.kar-testa .kar-anno{font-family:var(--f-mono);font-size:.78rem;color:var(--alba);background:rgba(255,255,255,.1);border-radius:6px;padding:3px 9px}
+.kar-testa .kar-sezione{font-family:var(--f-mono);font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;color:var(--oro);background:rgba(242,179,61,.14);border-radius:6px;padding:3px 9px}
+.kar-testa .kar-sezione:empty{display:none}
+.kar-testa .spazio{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.kar .tondo{width:42px;height:42px;border-radius:50%;border:1px solid #3d5766;background:#1b2f3c;color:#eaf2f6;font-size:1.05rem;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.kar .tondo:hover{border-color:var(--oro);color:var(--alba)}
+.kar .tondo.grande{width:58px;height:58px;font-size:1.3rem;background:var(--fuoco);border-color:var(--fuoco);color:#fff}
+
+.kar-palco{display:grid;grid-template-rows:1fr auto 1fr;align-items:center;text-align:center;gap:10px;overflow:hidden;position:relative;padding:8px 0}
+.kar-riga{font-family:var(--f-display);font-size:clamp(1.5rem,4.4vw,3.4rem);line-height:1.2;color:#fff;margin:0;transition:opacity .2s;text-wrap:balance}
+.kar-prima,.kar-dopo{font-size:clamp(.95rem,2vw,1.3rem);color:#8fa6b4;margin:0;line-height:1.35}
+.kar-vuota{color:#5d7684;font-style:italic}
+.kar-palco .segnata{color:var(--oro)!important}
+.kar-palco .conteggio-inizio{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--f-display);font-size:clamp(4rem,18vw,10rem);color:var(--oro);background:rgba(10,20,27,.55)}
+.kar-palco .conteggio-inizio[hidden]{display:none}
+
+.kar-riga-progresso{display:grid;gap:6px}
+.kar-progresso{appearance:none;width:100%;height:8px;border-radius:99px;background:#2b4453;accent-color:var(--fuoco)}
+.kar-progresso::-webkit-slider-thumb{appearance:none;width:16px;height:16px;border-radius:50%;background:var(--oro);border:0;cursor:pointer}
+.kar-tempi{display:flex;justify-content:space-between;font-family:var(--f-mono);font-size:.78rem;color:#93a9b6}
+
+.kar-comandi{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;padding:6px 0}
+.kar-comandi .gruppo{display:flex;align-items:center;gap:8px;background:#1b2f3c;border:1px solid #2c4453;border-radius:99px;padding:6px 12px;font-size:.82rem;color:#c9d8e0}
+.kar-comandi .gruppo b{font-family:var(--f-mono);color:#fff;min-width:2.4em;text-align:center}
+.kar-comandi .gruppo button{width:26px;height:26px;border-radius:50%;border:1px solid #3d5766;background:#12232e;color:#dfeaf0;cursor:pointer;font-weight:700}
+.kar-comandi .gruppo button:hover{border-color:var(--oro);color:var(--alba)}
+.kar-comandi .gruppo input[type="range"]{width:100px;accent-color:var(--fuoco)}
+.kar-opzioni{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;font-size:.8rem;color:#b6c7d1}
+.kar-opzioni label{display:inline-flex;align-items:center;gap:6px}
+.kar-opzioni button{font:700 .78rem var(--f-body);border:1px solid #3d5766;background:#12232e;color:#dfeaf0;border-radius:8px;padding:6px 10px;cursor:pointer}
+.kar-opzioni button[aria-pressed="true"]{background:var(--oro);color:var(--notte);border-color:var(--oro)}
+.kar-regia{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;background:#13242f;border:1px dashed #3d5766;border-radius:12px;padding:10px;font-size:.8rem;color:#b6c7d1}
+.kar-regia[hidden]{display:none}
+
+/* ---------- Jukebox ---------- */
+.jb{height:100%;padding:clamp(10px,2vw,22px);box-sizing:border-box;display:grid;grid-template-rows:auto 1fr;gap:14px;background:
+  radial-gradient(120% 90% at 50% -10%, #2c4a5c 0%, #0d1a22 62%)}
+.jb-testa{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.jb-testa h2{font-family:var(--f-display);font-size:clamp(1.1rem,2.2vw,1.7rem);margin:0;color:var(--alba);text-shadow:0 0 18px rgba(242,179,61,.45)}
+.jb-testa p{margin:0;font-size:.82rem;color:#9db3c0;max-width:52ch}
+.jb-testa .spazio{margin-left:auto}
+.jb-corpo{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(260px,1fr);gap:16px;min-height:0}
+@media (max-width:820px){.jb-corpo{grid-template-columns:1fr;overflow:auto}}
+
+.jb-macchina{display:grid;gap:12px;background:linear-gradient(180deg,#7b3b16,#56280e 60%,#3d1c09);border:2px solid #d9a45b;border-radius:18px;padding:14px;box-shadow:inset 0 0 40px rgba(0,0,0,.45)}
+.jb-display{background:#08110f;border:2px solid #2c5b45;border-radius:10px;padding:10px 12px;display:grid;gap:4px;box-shadow:inset 0 0 22px rgba(60,220,140,.18)}
+.jb-display .titolo{font-family:var(--f-display);font-size:clamp(1.05rem,2vw,1.45rem);color:#7ef0b0;text-shadow:0 0 12px rgba(126,240,176,.6);margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jb-display .stato{margin:0;font-family:var(--f-mono);font-size:.76rem;color:#4fbf8a;letter-spacing:.06em;text-transform:uppercase}
+.jb-piatto{display:flex;gap:14px;align-items:center}
+.jb-disco{width:96px;height:96px;border-radius:50%;flex:0 0 auto;background:repeating-radial-gradient(circle at 50% 50%,#0b0f12 0 3px,#171f24 3px 5px);border:3px solid #24323a;display:grid;place-items:center;position:relative}
+.jb-disco::after{content:"";width:26px;height:26px;border-radius:50%;background:var(--oro);box-shadow:0 0 0 3px #123}
+.jb-disco.gira{animation:gira 3.4s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.jb-disco.gira{animation:none}}
+.jb-controlli{display:flex;flex-wrap:wrap;gap:8px}
+.jb-controlli button{font:700 .82rem var(--f-body);border-radius:9px;border:1px solid #d9a45b;background:#26140a;color:#ffe6bd;padding:8px 12px;cursor:pointer}
+.jb-controlli button:hover{background:#3a2011}
+.jb-controlli button.acceso{background:var(--oro);color:#3d1c09}
+
+.jb-griglia{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+.jb-tasto{position:relative;text-align:left;border-radius:10px;border:2px solid #d9a45b;background:linear-gradient(180deg,#f7e3c1,#e3c391);color:#3d1c09;padding:9px 10px;cursor:pointer;display:grid;gap:2px;min-height:62px}
+.jb-tasto:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.jb-tasto .codice{font-family:var(--f-mono);font-size:.72rem;font-weight:700;color:#8a4a12}
+.jb-tasto .nome{font-family:var(--f-display);font-size:.92rem;line-height:1.15;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.jb-tasto.in-coda{outline:3px solid #7ef0b0;outline-offset:1px}
+.jb-tasto .cuore-jb{position:absolute;right:6px;top:6px;font-size:.7rem;color:#8a4a12;font-family:var(--f-mono)}
+
+.jb-lato{display:grid;gap:12px;align-content:start;min-height:0}
+.jb-pannello{background:#0f1f28;border:1px solid #2c4453;border-radius:14px;padding:12px;display:grid;gap:8px;min-height:0}
+.jb-pannello h3{margin:0;font-family:var(--f-mono);font-size:.76rem;letter-spacing:.1em;text-transform:uppercase;color:#8fb0c0}
+.jb-coda{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:180px;overflow:auto}
+.jb-coda li{display:flex;gap:8px;align-items:center;font-size:.86rem;color:#d7e4eb;background:#152935;border-radius:8px;padding:7px 9px}
+.jb-coda li .pos{font-family:var(--f-mono);font-size:.72rem;color:#7ef0b0}
+.jb-coda li .via{margin-left:auto;background:none;border:0;color:#8fb0c0;cursor:pointer;font-size:1rem;line-height:1}
+.jb-coda li .via:hover{color:#ff9b8f}
+.jb-vuota{margin:0;font-size:.82rem;color:#7d95a3;font-style:italic}
+.jb-gettoni{display:flex;align-items:center;gap:10px;font-family:var(--f-mono);font-size:.82rem;color:#ffe6bd}
+.jb-gettone{width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe9b8,#c98a1b);border:1px solid #8a5c10}
+.jb-volume{display:flex;align-items:center;gap:8px;font-size:.78rem;color:#9db3c0}
+.jb-volume input{flex:1;accent-color:var(--oro)}
+.jb-storico{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:.8rem;color:#9db3c0;max-height:120px;overflow:auto}
+.jb-storico li{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dotted #24384a;padding-bottom:3px}
+
+@media (max-width:640px){
+  .kar{grid-template-rows:auto 1fr auto}
+  .kar-comandi .gruppo{padding:5px 9px;font-size:.76rem}
+  .kar-riga{font-size:clamp(1.3rem,7vw,2rem)}
+}

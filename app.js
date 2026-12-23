@@ -1,0 +1,754 @@
+/* Musica Free — like anonimi, conteggio download, Karaoke e Jukebox.
+   Nessun server: i numeri arrivano da Abacus (contatore pubblico, senza account).
+   Tutto il resto vive nel browser. */
+(function () {
+  "use strict";
+
+  var ABACUS = "https://abacus.jasoncameron.dev";
+  var NAMESPACE = "danilodauria-musica-free";
+  var DURATA_CACHE = 2 * 60 * 1000;
+
+  function catalogo() {
+    return (window.MF && typeof window.MF.brani === "function") ? window.MF.brani() : [];
+  }
+  function branoDa(id) {
+    var lista = catalogo();
+    for (var i = 0; i < lista.length; i++) if (lista[i].id === id) return lista[i];
+    return null;
+  }
+  function numero(n) {
+    if (typeof n !== "number" || isNaN(n)) return "—";
+    return n.toLocaleString("it-IT");
+  }
+  function secondi(t) {
+    if (!isFinite(t) || t < 0) t = 0;
+    var m = Math.floor(t / 60), s = Math.floor(t % 60);
+    return m + ":" + (s < 10 ? "0" + s : s);
+  }
+  function leggi(chiave, difetto) {
+    try { var v = localStorage.getItem(chiave); return v === null ? difetto : v; } catch (e) { return difetto; }
+  }
+  function scrivi(chiave, valore) {
+    try { localStorage.setItem(chiave, valore); } catch (e) {}
+  }
+
+  /* ===================================================================
+     1. Contatori anonimi: like e download
+     =================================================================== */
+  var memoria = {};
+  var contatoriCaricati = false;
+
+  function contatoreGet(chiave, forza) {
+    var c = memoria[chiave];
+    if (!forza && c && (Date.now() - c.quando) < DURATA_CACHE) return Promise.resolve(c.valore);
+    return fetch(ABACUS + "/get/" + NAMESPACE + "/" + encodeURIComponent(chiave), { cache: "no-store", mode: "cors" })
+      .then(function (r) {
+        if (r.status === 404) return { value: 0 }; // contatore non ancora creato
+        if (r.status === 429) throw new Error("troppe richieste");
+        if (!r.ok) throw new Error(String(r.status));
+        return r.json();
+      })
+      .then(function (d) {
+        var v = (d && typeof d.value === "number") ? d.value : 0;
+        memoria[chiave] = { valore: v, quando: Date.now() };
+        return v;
+      });
+  }
+
+  function contatoreHit(chiave, tentativo) {
+    tentativo = tentativo || 0;
+    return fetch(ABACUS + "/hit/" + NAMESPACE + "/" + encodeURIComponent(chiave), { cache: "no-store", mode: "cors" })
+      .then(function (r) {
+        if (r.status === 429 && tentativo < 2) throw new Error("riprova");
+        if (!r.ok) throw new Error(String(r.status));
+        return r.json();
+      })
+      .then(function (d) {
+        var v = (d && typeof d.value === "number") ? d.value : null;
+        if (v !== null) memoria[chiave] = { valore: v, quando: Date.now() };
+        return v;
+      })
+      .catch(function (err) {
+        if (String(err.message) === "riprova" && tentativo < 2) {
+          return new Promise(function (ok) { setTimeout(ok, 1200 * (tentativo + 1)); })
+            .then(function () { return contatoreHit(chiave, tentativo + 1); });
+        }
+        throw err;
+      });
+  }
+
+  function mostraContatore(chiave, valore) {
+    var nodi = document.querySelectorAll('[data-contatore="' + chiave + '"]');
+    for (var i = 0; i < nodi.length; i++) {
+      nodi[i].textContent = nodi[i].classList.contains("cuore-jb") ? "♥ " + numero(valore) : numero(valore);
+    }
+  }
+
+  function aggiornaDaMemoria() {
+    var nodi = document.querySelectorAll("[data-contatore]");
+    for (var i = 0; i < nodi.length; i++) {
+      var c = memoria[nodi[i].getAttribute("data-contatore")];
+      if (c) mostraContatore(nodi[i].getAttribute("data-contatore"), c.valore);
+    }
+  }
+
+  function caricaContatori() {
+    if (contatoriCaricati) return;
+    contatoriCaricati = true;
+    var chiavi = [];
+    catalogo().forEach(function (b) {
+      chiavi.push(b.id + "__like");
+      chiavi.push(b.id + "__download");
+    });
+    // una richiesta alla volta: il servizio accetta 30 richieste ogni 3 secondi
+    var i = 0;
+    (function passo() {
+      if (i >= chiavi.length) return;
+      var chiave = chiavi[i++];
+      contatoreGet(chiave).then(function (v) {
+        mostraContatore(chiave, v);
+      }).catch(function () {}).then(function () {
+        setTimeout(passo, 220);
+      });
+    })();
+  }
+
+  function caricaLike(chiave) {
+    contatoreGet(chiave, true).then(function (v) { mostraContatore(chiave, v); }).catch(function () {});
+  }
+
+  function segnaLike(btn) {
+    var id = btn.getAttribute("data-id");
+    var chiave = id + "__like";
+    var fato = "mf-like-" + id;
+
+    function aggiorna() {
+      var gia = leggi(fato, "") === "1";
+      btn.classList.toggle("messo", gia);
+      btn.setAttribute("aria-pressed", gia ? "true" : "false");
+      btn.querySelector(".etichetta-like").textContent = gia ? "Ti piace" : "Mi piace";
+    }
+    aggiorna();
+
+    btn.addEventListener("click", function () {
+      if (leggi(fato, "") === "1") return;
+      btn.disabled = true;
+      contatoreHit(chiave).then(function (v) {
+        scrivi(fato, "1");
+        if (v !== null) mostraContatore(chiave, v);
+        aggiorna();
+      }).catch(function () {
+        btn.disabled = false;
+      }).then(function () {
+        btn.disabled = false;
+      });
+    });
+  }
+
+  function contaDownload(id) {
+    var chiave = id + "__download";
+    contatoreHit(chiave).then(function (v) { if (v !== null) mostraContatore(chiave, v); }).catch(function () {});
+  }
+
+  /* ===================================================================
+     2. Karaoke
+     =================================================================== */
+  var kar = {
+    finestra: document.getElementById("karaoke"),
+    audio: document.getElementById("kar-audio"),
+    titolo: document.getElementById("kar-titolo"),
+    anno: document.getElementById("kar-anno"),
+    prima: document.getElementById("kar-prima"),
+    riga: document.getElementById("kar-riga"),
+    dopo: document.getElementById("kar-dopo"),
+    avvia: document.getElementById("kar-avvia"),
+    progresso: document.getElementById("kar-progresso"),
+    tempo: document.getElementById("kar-tempo"),
+    durata: document.getElementById("kar-durata"),
+    velocita: document.getElementById("kar-velocita"),
+    tono: document.getElementById("kar-tono"),
+    volume: document.getElementById("kar-volume"),
+    scarto: document.getElementById("kar-scarto"),
+    regia: document.getElementById("kar-regia"),
+    sezione: document.getElementById("kar-sezione"),
+    conto: document.getElementById("kar-conto"),
+    brano: null,
+    righe: [],
+    tempi: [],
+    indice: -1,
+    scartoVal: 0,
+    inRegia: false,
+    giro: null
+  };
+
+  function spezzaTesto(testo) {
+    return String(testo || "").split("\n").map(function (r) { return r.trim(); }).filter(function (r) { return r.length > 0; });
+  }
+
+  function stimaTempi(righe, durata) {
+    var inizio = Math.min(2, durata * 0.06);
+    var fine = Math.max(inizio + 1, durata - Math.min(3, durata * 0.05));
+    var pesi = righe.map(function (r) { return Math.max(6, r.replace(/[\[\]]/g, "").length); });
+    var totale = pesi.reduce(function (a, b) { return a + b; }, 0);
+    var tempi = [], acc = inizio;
+    for (var i = 0; i < righe.length; i++) {
+      tempi.push(Math.round(acc * 100) / 100);
+      acc += (pesi[i] / totale) * (fine - inizio);
+    }
+    return tempi;
+  }
+
+  function tempiDi(id) {
+    var salvati = leggi("mf-tempi-" + id, "");
+    if (salvati) {
+      try {
+        var a = JSON.parse(salvati);
+        if (Array.isArray(a) && a.length) return a;
+      } catch (e) {}
+    }
+    return null;
+  }
+
+  function durataNota() {
+    return isFinite(kar.audio.duration) ? kar.audio.duration : 0;
+  }
+
+  function preparaTempi() {
+    var durata = durataNota() || 210;
+    var b = kar.brano;
+    var salvati = tempiDi(b.id);
+    kar.tempi = (salvati && salvati.length === kar.righe.length) ? salvati.slice() : stimaTempi(kar.righe, durata);
+    kar.scartoVal = parseFloat(leggi("mf-scarto-" + b.id, "0")) || 0;
+    if (kar.scarto) kar.scarto.textContent = (kar.scartoVal > 0 ? "+" : "") + kar.scartoVal.toFixed(1) + " s";
+  }
+
+  function salvaTempi() {
+    scrivi("mf-tempi-" + kar.brano.id, JSON.stringify(kar.tempi));
+  }
+
+  function indiceA(t) {
+    var i = 0;
+    for (var k = 0; k < kar.tempi.length; k++) if (t + 0.001 >= kar.tempi[k]) i = k; else break;
+    return i;
+  }
+
+  function disegna() {
+    if (!kar.righe.length) return;
+    var i = kar.indice;
+    // il nome della sezione (Strofa, Ritornello…) resta in una targhetta in alto
+    var sezione = "";
+    for (var k = i; k >= 0; k--) {
+      if (eSezione(kar.righe[k])) { sezione = kar.righe[k].replace(/[\[\]]/g, ""); break; }
+    }
+    if (kar.sezione) kar.sezione.textContent = sezione;
+    // se la riga corrente è una targhetta, mostro il primo verso che viene dopo
+    var corrente = i;
+    while (corrente < kar.righe.length && eSezione(kar.righe[corrente])) corrente++;
+    if (corrente >= kar.righe.length) corrente = kar.righe.length - 1;
+    var prima = corrente - 1;
+    while (prima >= 0 && eSezione(kar.righe[prima])) prima--;
+    var dopo = corrente + 1;
+    while (dopo < kar.righe.length && eSezione(kar.righe[dopo])) dopo++;
+    kar.prima.textContent = prima >= 0 ? kar.righe[prima] : "";
+    kar.riga.textContent = kar.righe[corrente] || "";
+    kar.dopo.textContent = (dopo < kar.righe.length) ? kar.righe[dopo] : "Fine del brano";
+    kar.riga.classList.toggle("segnata", kar.inRegia);
+  }
+
+  function eSezione(r) {
+    return /^\[.+\]$/.test(String(r).trim());
+  }
+
+  function aggiorna() {
+    var t = kar.audio.currentTime;
+    var d = durataNota();
+    if (kar.progresso && d) kar.progresso.value = String(Math.round((t / d) * 1000));
+    if (kar.tempo) kar.tempo.textContent = secondi(t);
+    if (kar.durata) kar.durata.textContent = secondi(d);
+    var i = indiceA(t - kar.scartoVal);
+    if (i !== kar.indice) {
+      kar.indice = i;
+      disegna();
+    }
+  }
+
+  function ciclo() {
+    if (kar.finestra.open) {
+      aggiorna();
+      kar.giro = requestAnimationFrame(ciclo);
+    }
+  }
+
+  function parti() {
+    if (kar.audio.paused) kar.audio.play().catch(function () {}); else kar.audio.pause();
+  }
+
+  function aggiornaPulsante() {
+    if (!kar.avvia) return;
+    kar.avvia.textContent = kar.audio.paused ? "▶" : "❚❚";
+    kar.avvia.setAttribute("aria-label", kar.audio.paused ? "Riproduci" : "Pausa");
+  }
+
+  function apriKaraoke(id) {
+    var b = branoDa(id);
+    if (!b || !kar.finestra) return;
+    kar.brano = b;
+    kar.righe = spezzaTesto(b.testo);
+    if (!kar.righe.length) kar.righe = ["Testo non ancora inserito per questo brano."];
+    kar.indice = -1;
+    kar.inRegia = false;
+    kar.regia.hidden = true;
+    if (kar.titolo) kar.titolo.textContent = b.titolo;
+    if (kar.anno) kar.anno.textContent = b.anno + " · " + b.tipologia;
+    kar.audio.src = b.file_mp3;
+    kar.audio.playbackRate = 1;
+    kar.audio.preservesPitch = true;
+    kar.audio.mozPreservesPitch = true;
+    kar.audio.webkitPreservesPitch = true;
+    kar.audio.volume = 1;
+    if (kar.volume) kar.volume.value = "100";
+    if (kar.velocita) kar.velocita.value = "100";
+    if (kar.tono) kar.tono.value = "0";
+    if (kar.progresso) kar.progresso.value = "0";
+    if (typeof kar.finestra.showModal === "function") { if (!kar.finestra.open) kar.finestra.showModal(); }
+    else kar.finestra.setAttribute("open", "");
+    kar.riga.textContent = "Carico il brano…";
+    kar.prima.textContent = "";
+    kar.dopo.textContent = "";
+    kar.audio.load();
+    aggiornaPulsante();
+    if (kar.giro) cancelAnimationFrame(kar.giro);
+    ciclo();
+  }
+
+  function chiudiKaraoke() {
+    kar.audio.pause();
+    if (kar.giro) cancelAnimationFrame(kar.giro);
+    kar.giro = null;
+    if (kar.finestra.open) kar.finestra.close();
+  }
+
+  function vaiAllaRiga(delta) {
+    var i = Math.min(kar.righe.length - 1, Math.max(0, kar.indice + delta));
+    kar.audio.currentTime = Math.max(0, kar.tempi[i] + kar.scartoVal);
+    kar.indice = i;
+    disegna();
+  }
+
+  function branoVicino(delta) {
+    var lista = catalogo();
+    var pos = -1;
+    for (var i = 0; i < lista.length; i++) if (lista[i].id === kar.brano.id) pos = i;
+    var nuovo = lista[(pos + delta + lista.length) % lista.length];
+    if (nuovo) apriKaraoke(nuovo.id);
+  }
+
+  function collegaKaraoke() {
+    if (!kar.finestra) return;
+
+    kar.audio.addEventListener("loadedmetadata", function () {
+      preparaTempi();
+      kar.indice = -1;
+      aggiorna();
+      if (kar.durata) kar.durata.textContent = secondi(durataNota());
+    });
+    kar.audio.addEventListener("play", function () { aggiornaPulsante(); });
+    kar.audio.addEventListener("pause", function () { aggiornaPulsante(); });
+    kar.audio.addEventListener("ended", function () { aggiornaPulsante(); });
+
+    kar.avvia.addEventListener("click", parti);
+    document.getElementById("kar-chiudi").addEventListener("click", chiudiKaraoke);
+    document.getElementById("kar-inizio").addEventListener("click", function () {
+      kar.audio.currentTime = 0;
+      kar.indice = -1;
+      aggiorna();
+    });
+    document.getElementById("kar-indietro").addEventListener("click", function () { vaiAllaRiga(-1); });
+    document.getElementById("kar-avanti").addEventListener("click", function () { vaiAllaRiga(1); });
+    document.getElementById("kar-precedente-brano").addEventListener("click", function () { branoVicino(-1); });
+    document.getElementById("kar-brano-dopo").addEventListener("click", function () { branoVicino(1); });
+
+    kar.progresso.addEventListener("input", function () {
+      var d = durataNota();
+      if (d) kar.audio.currentTime = (parseInt(kar.progresso.value, 10) / 1000) * d;
+    });
+
+    kar.volume.addEventListener("input", function () {
+      kar.audio.volume = Math.max(0, Math.min(1, parseInt(kar.volume.value, 10) / 100));
+    });
+
+    kar.velocita.addEventListener("input", function () {
+      var v = parseInt(kar.velocita.value, 10) / 100;
+      kar.audio.playbackRate = v;
+      document.getElementById("kar-velocita-num").textContent = Math.round(v * 100) + "%";
+    });
+
+    kar.tono.addEventListener("input", function () {
+      var semitoni = parseInt(kar.tono.value, 10);
+      var velocita = parseInt(kar.velocita.value, 10) / 100;
+      var fattore = Math.pow(2, semitoni / 12);
+      // con tono diverso da 0 il browser cambia altezza e velocità insieme, come un nastro
+      var cambiaAltezza = semitoni !== 0;
+      kar.audio.preservesPitch = !cambiaAltezza;
+      kar.audio.mozPreservesPitch = !cambiaAltezza;
+      kar.audio.webkitPreservesPitch = !cambiaAltezza;
+      kar.audio.playbackRate = Math.max(0.25, Math.min(4, velocita * fattore));
+      document.getElementById("kar-tono-num").textContent = (semitoni > 0 ? "+" : "") + semitoni;
+    });
+
+    function cambiaScarto(delta) {
+      kar.scartoVal = Math.round((kar.scartoVal + delta) * 10) / 10;
+      scrivi("mf-scarto-" + kar.brano.id, String(kar.scartoVal));
+      kar.scarto.textContent = (kar.scartoVal > 0 ? "+" : "") + kar.scartoVal.toFixed(1) + " s";
+    }
+    document.getElementById("kar-scarto-meno").addEventListener("click", function () { cambiaScarto(-0.2); });
+    document.getElementById("kar-scarto-piu").addEventListener("click", function () { cambiaScarto(0.2); });
+
+    document.getElementById("kar-testo-piu").addEventListener("click", function () {
+      var p = kar.riga.style.fontSize ? parseFloat(kar.riga.style.fontSize) : 0;
+      var nuovo = p ? Math.min(4.6, p * 1.12) : parseFloat(getComputedStyle(kar.riga).fontSize) * 1.12;
+      kar.riga.style.fontSize = nuovo + "px";
+    });
+    document.getElementById("kar-testo-meno").addEventListener("click", function () {
+      var p = kar.riga.style.fontSize ? parseFloat(kar.riga.style.fontSize) : 0;
+      var nuovo = p ? Math.max(18, p / 1.12) : parseFloat(getComputedStyle(kar.riga).fontSize) / 1.12;
+      kar.riga.style.fontSize = nuovo + "px";
+    });
+
+    document.getElementById("kar-schermo").addEventListener("click", function () {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else if (kar.finestra.requestFullscreen) kar.finestra.requestFullscreen();
+    });
+
+    // Regia dei tempi: si segna l'inizio di ogni riga
+    document.getElementById("kar-regia-apri").addEventListener("click", function () {
+      kar.inRegia = !kar.inRegia;
+      kar.regia.hidden = !kar.inRegia;
+      this.setAttribute("aria-pressed", kar.inRegia ? "true" : "false");
+      disegna();
+    });
+    document.getElementById("kar-segna").addEventListener("click", function () {
+      kar.tempi[kar.indice] = Math.round((kar.audio.currentTime - kar.scartoVal) * 100) / 100;
+      salvaTempi();
+      document.getElementById("kar-regia-stato").textContent =
+        "Riga " + (kar.indice + 1) + " segnata a " + secondi(kar.tempi[kar.indice]) + ". Vai alla riga dopo.";
+      vaiAllaRiga(1);
+    });
+    document.getElementById("kar-annulla-tempo").addEventListener("click", function () {
+      kar.tempi = stimaTempi(kar.righe, durataNota() || 210);
+      try { localStorage.removeItem("mf-tempi-" + kar.brano.id); } catch (e) {}
+      document.getElementById("kar-regia-stato").textContent = "Tempi riportati alla stima automatica.";
+      kar.indice = -1; aggiorna();
+    });
+
+    kar.finestra.addEventListener("close", function () {
+      kar.audio.pause();
+      if (kar.giro) cancelAnimationFrame(kar.giro);
+      kar.giro = null;
+    });
+
+    // scorciatoie da tastiera
+    document.addEventListener("keydown", function (ev) {
+      if (!kar.finestra.open) return;
+      var t = ev.target.tagName;
+      if (t === "INPUT" || t === "TEXTAREA" || t === "SELECT") return;
+      if (ev.key === " ") { ev.preventDefault(); parti(); }
+      else if (ev.key === "ArrowRight") { ev.preventDefault(); vaiAllaRiga(1); }
+      else if (ev.key === "ArrowLeft") { ev.preventDefault(); vaiAllaRiga(-1); }
+      else if (ev.key === "Escape") { chiudiKaraoke(); }
+    });
+  }
+
+  /* ===================================================================
+     3. Jukebox
+     =================================================================== */
+  var jb = {
+    finestra: document.getElementById("jukebox"),
+    audio: document.getElementById("jb-audio"),
+    griglia: document.getElementById("jb-griglia"),
+    coda: document.getElementById("jb-coda"),
+    codaVuota: document.getElementById("jb-coda-vuota"),
+    titolo: document.getElementById("jb-titolo"),
+    stato: document.getElementById("jb-stato"),
+    disco: document.getElementById("jb-disco"),
+    gettoni: document.getElementById("jb-gettoni"),
+    storico: document.getElementById("jb-storico"),
+    codaBrani: [],
+    attuale: null,
+    gettoniVal: 3,
+    giocando: false
+  };
+
+  function codice(i) {
+    var lettere = "ABCD";
+    var lettera = lettere[Math.floor(i / 8) % lettere.length];
+    return lettera + ((i % 8) + 1);
+  }
+
+  function disegnaGriglia() {
+    if (!jb.griglia) return;
+    jb.griglia.textContent = "";
+    catalogo().forEach(function (b, i) {
+      var tasto = document.createElement("button");
+      tasto.type = "button";
+      tasto.className = "jb-tasto";
+      tasto.setAttribute("data-id", b.id);
+      if (jb.codaBrani.indexOf(b.id) !== -1) tasto.classList.add("in-coda");
+      var cod = document.createElement("span");
+      cod.className = "codice";
+      cod.textContent = codice(i) + " · " + b.anno;
+      var nome = document.createElement("span");
+      nome.className = "nome";
+      nome.textContent = b.titolo;
+      var cuore = document.createElement("span");
+      cuore.className = "cuore-jb";
+      cuore.setAttribute("data-contatore", b.id + "__like");
+      cuore.textContent = "♥ —";
+      tasto.appendChild(cod);
+      tasto.appendChild(nome);
+      tasto.appendChild(cuore);
+      tasto.addEventListener("click", function () { inCoda(b.id); });
+      jb.griglia.appendChild(tasto);
+    });
+    aggiornaDaMemoria();
+    caricaContatori();
+  }
+
+  function disegnaCoda() {
+    if (!jb.coda) return;
+    jb.coda.textContent = "";
+    jb.codaVuota.hidden = jb.codaBrani.length !== 0;
+    jb.codaBrani.forEach(function (id, i) {
+      var b = branoDa(id);
+      if (!b) return;
+      var li = document.createElement("li");
+      var pos = document.createElement("span");
+      pos.className = "pos";
+      pos.textContent = String(i + 1).padStart(2, "0");
+      var nome = document.createElement("span");
+      nome.textContent = b.titolo;
+      var via = document.createElement("button");
+      via.type = "button";
+      via.className = "via";
+      via.setAttribute("aria-label", "Togli " + b.titolo + " dalla coda");
+      via.textContent = "×";
+      via.addEventListener("click", function () {
+        jb.codaBrani.splice(i, 1);
+        disegnaCoda();
+        disegnaGriglia();
+      });
+      li.appendChild(pos); li.appendChild(nome); li.appendChild(via);
+      jb.coda.appendChild(li);
+    });
+    var tasti = jb.griglia ? jb.griglia.querySelectorAll(".jb-tasto") : [];
+    for (var k = 0; k < tasti.length; k++) {
+      tasti[k].classList.toggle("in-coda", jb.codaBrani.indexOf(tasti[k].getAttribute("data-id")) !== -1);
+    }
+  }
+
+  function mostraGettoni() {
+    if (!jb.gettoni) return;
+    jb.gettoni.textContent = jb.gettoniVal === 1 ? "1 gettone" : jb.gettoniVal + " gettoni";
+  }
+
+  function aggiungiGettoni(n) {
+    jb.gettoniVal = Math.min(99, jb.gettoniVal + n);
+    mostraGettoni();
+  }
+
+  function inCoda(id) {
+    if (jb.codaBrani.indexOf(id) !== -1) {
+      jb.stato.textContent = "già in coda";
+      return;
+    }
+    if (jb.codaBrani.length >= 8) {
+      jb.stato.textContent = "coda piena (8)";
+      return;
+    }
+    jb.codaBrani.push(id);
+    disegnaCoda();
+    disegnaGriglia();
+    if (!jb.giocando) suonaProssimo();
+  }
+
+  function suonaProssimo() {
+    if (!jb.codaBrani.length) {
+      jb.giocando = false;
+      jb.attuale = null;
+      jb.titolo.textContent = "Nessun disco scelto";
+      jb.stato.textContent = "scegli un tasto da A1 in poi";
+      jb.disco.classList.remove("gira");
+      return;
+    }
+    if (jb.gettoniVal <= 0) {
+      jb.giocando = false;
+      jb.stato.textContent = "gettoni finiti: premi «Inserisci gettone»";
+      jb.disco.classList.remove("gira");
+      return;
+    }
+    jb.gettoniVal -= 1;
+    mostraGettoni();
+    var id = jb.codaBrani.shift();
+    var b = branoDa(id);
+    if (!b) return suonaProssimo();
+    jb.attuale = b;
+    jb.giocando = true;
+    jb.titolo.textContent = b.titolo;
+    jb.stato.textContent = "in riproduzione · " + b.tipologia;
+    jb.audio.src = b.file_mp3;
+    jb.audio.volume = (parseInt(document.getElementById("jb-volume").value, 10) || 80) / 100;
+    jb.audio.play().catch(function () {
+      jb.stato.textContent = "premi di nuovo per partire";
+    });
+    disegnaCoda();
+    disegnaGriglia();
+  }
+
+  function registraStorico(b) {
+    if (!jb.storico) return;
+    var li = document.createElement("li");
+    var nome = document.createElement("span");
+    nome.textContent = b.titolo;
+    var ora = document.createElement("span");
+    ora.textContent = new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
+    li.appendChild(nome); li.appendChild(ora);
+    jb.storico.insertBefore(li, jb.storico.firstChild);
+    while (jb.storico.children.length > 6) jb.storico.removeChild(jb.storico.lastChild);
+  }
+
+  function apriJukebox() {
+    if (!jb.finestra) return;
+    disegnaGriglia();
+    disegnaCoda();
+    mostraGettoni();
+    if (typeof jb.finestra.showModal === "function") { if (!jb.finestra.open) jb.finestra.showModal(); }
+    else jb.finestra.setAttribute("open", "");
+  }
+
+  function collegaJukebox() {
+    if (!jb.finestra) return;
+
+    jb.audio.addEventListener("play", function () {
+      jb.disco.classList.add("gira");
+      document.getElementById("jb-avvia").textContent = "❚❚ Pausa";
+    });
+    jb.audio.addEventListener("pause", function () {
+      jb.disco.classList.remove("gira");
+      document.getElementById("jb-avvia").textContent = "▶ Riproduci";
+    });
+    jb.audio.addEventListener("ended", function () {
+      if (jb.attuale) registraStorico(jb.attuale);
+      suonaProssimo();
+    });
+    jb.audio.addEventListener("error", function () {
+      jb.stato.textContent = "disco non leggibile, passo al prossimo";
+      setTimeout(suonaProssimo, 1200);
+    });
+
+    document.getElementById("jb-chiudi").addEventListener("click", function () {
+      jb.audio.pause();
+      jb.finestra.close();
+    });
+    document.getElementById("jb-avvia").addEventListener("click", function () {
+      if (!jb.attuale) { suonaProssimo(); return; }
+      if (jb.audio.paused) jb.audio.play().catch(function () {}); else jb.audio.pause();
+    });
+    document.getElementById("jb-dopo").addEventListener("click", function () {
+      if (jb.attuale) registraStorico(jb.attuale);
+      suonaProssimo();
+    });
+    document.getElementById("jb-pulisci").addEventListener("click", function () {
+      jb.codaBrani = [];
+      disegnaCoda();
+      disegnaGriglia();
+      jb.stato.textContent = "coda svuotata";
+    });
+    document.getElementById("jb-sorpresa").addEventListener("click", function () {
+      var lista = catalogo().filter(function (b) { return jb.codaBrani.indexOf(b.id) === -1; });
+      if (!lista.length) return;
+      var scelto = lista[Math.floor(Math.random() * lista.length)];
+      inCoda(scelto.id);
+      jb.stato.textContent = "sorpresa: " + scelto.titolo;
+    });
+    document.getElementById("jb-gettone").addEventListener("click", function () {
+      aggiungiGettoni(3);
+      jb.stato.textContent = "3 gettoni in più, offerti dalla casa";
+      if (!jb.giocando && jb.codaBrani.length) setTimeout(suonaProssimo, 400);
+    });
+    document.getElementById("jb-volume").addEventListener("input", function () {
+      jb.audio.volume = Math.max(0, Math.min(1, parseInt(this.value, 10) / 100));
+    });
+    jb.finestra.addEventListener("close", function () {
+      jb.audio.pause();
+      jb.disco.classList.remove("gira");
+    });
+  }
+
+  /* ===================================================================
+     4. Collegamenti con le schede dei brani
+     =================================================================== */
+  function collegaSchede() {
+    var elenco = document.getElementById("elenco");
+    if (!elenco) return;
+
+    elenco.addEventListener("click", function (ev) {
+      var like = ev.target.closest('[data-azione="like"]');
+      if (like) return; // il like ha il suo gestore
+      var k = ev.target.closest('[data-azione="karaoke"]');
+      if (k) { apriKaraoke(k.getAttribute("data-id")); return; }
+      var c = ev.target.closest('[data-azione="coda"]');
+      if (c) {
+        var id = c.getAttribute("data-id");
+        inCoda(id);
+        c.textContent = "In coda ✓";
+        setTimeout(function () { c.textContent = "Aggiungi al jukebox"; }, 1600);
+        return;
+      }
+      var dl = ev.target.closest("[data-scarica]");
+      if (dl) contaDownload(dl.getAttribute("data-id"));
+    });
+
+    // like: collega ogni pulsante che compare (le schede si ridisegnano con i filtri)
+    var osserva = new MutationObserver(function () {
+      var pulsanti = elenco.querySelectorAll('[data-azione="like"]');
+      for (var i = 0; i < pulsanti.length; i++) {
+        if (pulsanti[i].getAttribute("data-collegato") === "1") continue;
+        pulsanti[i].setAttribute("data-collegato", "1");
+        segnaLike(pulsanti[i]);
+      }
+    });
+    osserva.observe(elenco, { childList: true, subtree: true });
+  }
+
+  /* ===================================================================
+     5. Avvio
+     =================================================================== */
+  function avvia() {
+    collegaKaraoke();
+    collegaJukebox();
+    collegaSchede();
+
+    ["btn-karaoke", "btn-karaoke-2"].forEach(function (id) {
+      var b = document.getElementById(id);
+      if (b) b.addEventListener("click", function () {
+        var primo = catalogo()[0];
+        if (primo) apriKaraoke(primo.id);
+      });
+    });
+    ["btn-jukebox", "btn-jukebox-2"].forEach(function (id) {
+      var b = document.getElementById(id);
+      if (b) b.addEventListener("click", apriJukebox);
+    });
+
+    // aspetta che il catalogo sia pronto, poi carica i numeri
+    var tentativi = 0;
+    (function attendi() {
+      if (catalogo().length) { caricaContatori(); disegnaGriglia(); return; }
+      if (tentativi++ > 60) return;
+      setTimeout(attendi, 250);
+    })();
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", avvia);
+  else avvia();
+})();

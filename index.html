@@ -12,6 +12,7 @@
 <link rel="canonical" href="https://danilodauria.github.io/musica-free/">
 <link rel="icon" href="fenice.svg" type="image/svg+xml">
 <link rel="stylesheet" href="fonti/fonti.css">
+<link rel="stylesheet" href="stile-extra.css">
 <style>
   :root{
     --notte:#14232e; --notte2:#1d3443; --brace:#b8400c; --fuoco:#e8702a; --oro:#f2b33d; --alba:#fde9b0;
@@ -152,9 +153,11 @@
     <h1>Musica da ascoltare, scaricare e condividere.</h1>
     <p class="sommario">Le mie canzoni, gratis e senza pubblicità. Ogni brano ha il testo ufficiale, l'MP3 e il PDF: scegli quello che ti serve e portalo con te. La musica nasce dai miei testi e da un arrangiamento fatto con l'Intelligenza Artificiale, in uso non commerciale.</p>
     <div class="azioni-testa">
-      <a class="bottone secondario" href="https://danilodauria.github.io/">Torna al sito principale</a>
+      <button type="button" class="bottone" id="btn-karaoke">🎤 Karaoke</button>
+      <button type="button" class="bottone" id="btn-jukebox">🪙 Jukebox</button>
       <button type="button" class="bottone secondario" id="btn-testo" aria-pressed="false">A+ Testo più grande</button>
-      <button type="button" class="bottone" id="btn-autore">Area autore · carica un brano</button>
+      <a class="bottone secondario" href="https://danilodauria.github.io/">Torna al sito principale</a>
+      <button type="button" class="bottone secondario" id="btn-autore">Area autore · carica un brano</button>
     </div>
   </div>
 </header>
@@ -208,7 +211,9 @@
       <div class="azioni-piede">
         <a class="bottone chiaro minuto" href="catalogo.json">Catalogo JSON</a>
         <a class="bottone chiaro minuto" href="https://github.com/danilodauria/musica-free" target="_blank" rel="noopener">Repository su GitHub</a>
-        <button type="button" class="bottone minuto" id="btn-autore-2">Area autore</button>
+        <button type="button" class="bottone minuto" id="btn-karaoke-2">🎤 Karaoke</button>
+        <button type="button" class="bottone minuto" id="btn-jukebox-2">🪙 Jukebox</button>
+        <button type="button" class="bottone chiaro minuto" id="btn-autore-2">Area autore</button>
       </div>
       <p class="minuto">Caratteri: Young Serif, Atkinson Hyperlegible e JetBrains Mono, sotto SIL Open Font License 1.1.</p>
     </div>
@@ -278,6 +283,113 @@
       <pre class="registro" id="registro" aria-live="polite">Pronto.</pre>
     </form>
   </div>
+</dialog>
+
+<!-- ===================== Karaoke ===================== -->
+<dialog id="karaoke" class="karaoke" aria-labelledby="kar-titolo">
+  <div class="kar">
+    <div class="kar-testa">
+      <h2 id="kar-titolo">Karaoke</h2>
+      <span class="kar-anno" id="kar-anno"></span>
+      <span class="kar-sezione" id="kar-sezione"></span>
+      <div class="spazio">
+        <button type="button" class="tondo" id="kar-precedente-brano" aria-label="Brano precedente">⏮</button>
+        <button type="button" class="tondo" id="kar-brano-dopo" aria-label="Brano successivo">⏭</button>
+        <button type="button" class="tondo" id="kar-schermo" aria-label="Schermo intero">⛶</button>
+        <button type="button" class="tondo" id="kar-chiudi" aria-label="Chiudi il karaoke">×</button>
+      </div>
+    </div>
+
+    <div class="kar-palco">
+      <p class="kar-prima" id="kar-prima"></p>
+      <p class="kar-riga" id="kar-riga">Scegli un brano.</p>
+      <p class="kar-dopo" id="kar-dopo"></p>
+    </div>
+
+    <div>
+      <div class="kar-riga-progresso">
+        <input class="kar-progresso" id="kar-progresso" type="range" min="0" max="1000" value="0" step="1" aria-label="Punto del brano">
+        <div class="kar-tempi"><span id="kar-tempo">0:00</span><span id="kar-durata">0:00</span></div>
+      </div>
+      <div class="kar-comandi">
+        <button type="button" class="tondo" id="kar-inizio" aria-label="Ricomincia da capo">⏹</button>
+        <button type="button" class="tondo" id="kar-indietro" aria-label="Riga precedente">◀</button>
+        <button type="button" class="tondo grande" id="kar-avvia" aria-label="Riproduci">▶</button>
+        <button type="button" class="tondo" id="kar-avanti" aria-label="Riga successiva">▶</button>
+        <div class="gruppo"><label for="kar-velocita">Velocità</label><input id="kar-velocita" type="range" min="70" max="120" value="100" step="5"><b id="kar-velocita-num">100%</b></div>
+        <div class="gruppo"><label for="kar-tono">Tono</label><input id="kar-tono" type="range" min="-6" max="6" value="0" step="1"><b id="kar-tono-num">0</b></div>
+        <div class="gruppo"><label for="kar-volume">Volume</label><input id="kar-volume" type="range" min="0" max="100" value="100"></div>
+      </div>
+      <div class="kar-opzioni">
+        <span>Testo:</span>
+        <button type="button" id="kar-testo-meno" aria-label="Testo più piccolo">A−</button>
+        <button type="button" id="kar-testo-piu" aria-label="Testo più grande">A+</button>
+        <span>Scarto dei tempi:</span>
+        <button type="button" id="kar-scarto-meno">−0,2 s</button>
+        <b id="kar-scarto">0,0 s</b>
+        <button type="button" id="kar-scarto-piu">+0,2 s</button>
+        <button type="button" id="kar-regia-apri" aria-pressed="false">Regia dei tempi</button>
+      </div>
+      <div class="kar-regia" id="kar-regia" hidden>
+        <p style="margin:0">Fai partire il brano, poi premi «Segna questa riga» all'inizio di ogni verso: il tempo resta salvato su questo dispositivo.</p>
+        <button type="button" id="kar-segna">Segna questa riga</button>
+        <button type="button" id="kar-annulla-tempo">Ripristina la stima</button>
+        <span id="kar-regia-stato" aria-live="polite"></span>
+      </div>
+    </div>
+  </div>
+  <audio id="kar-audio"></audio>
+</dialog>
+
+<!-- ===================== Jukebox ===================== -->
+<dialog id="jukebox" class="jukebox" aria-labelledby="jb-nome">
+  <div class="jb">
+    <div class="jb-testa">
+      <h2 id="jb-nome">Jukebox</h2>
+      <p>Il vecchio jukebox del bar, ma con i dischi di casa: scegli i tasti, metti in coda, lascia suonare. I gettoni sono offerti.</p>
+      <div class="jb-controlli" style="margin-left:auto"><button type="button" id="jb-chiudi">× Chiudi</button></div>
+    </div>
+    <div class="jb-corpo">
+      <div class="jb-macchina">
+        <div class="jb-display">
+          <p class="titolo" id="jb-titolo">Nessun disco scelto</p>
+          <p class="stato" id="jb-stato">scegli un tasto da A1 in poi</p>
+        </div>
+        <div class="jb-piatto">
+          <div class="jb-disco" id="jb-disco" aria-hidden="true"></div>
+          <div class="jb-controlli">
+            <button type="button" id="jb-avvia">▶ Riproduci</button>
+            <button type="button" id="jb-dopo">⏭ Prossimo</button>
+            <button type="button" id="jb-sorpresa">🎲 Sorpresa</button>
+            <button type="button" id="jb-pulisci">Svuota coda</button>
+            <button type="button" id="jb-gettone">🪙 Inserisci gettone</button>
+          </div>
+        </div>
+        <div class="jb-griglia" id="jb-griglia"></div>
+      </div>
+      <div class="jb-lato">
+        <div class="jb-pannello">
+          <h3>In coda</h3>
+          <ul class="jb-coda" id="jb-coda"></ul>
+          <p class="jb-vuota" id="jb-coda-vuota">La coda è vuota: premi un tasto della griglia.</p>
+        </div>
+        <div class="jb-pannello">
+          <h3>Gettoni</h3>
+          <div class="jb-gettoni"><span class="jb-gettone" aria-hidden="true"></span><b id="jb-gettoni">3 gettoni</b></div>
+          <p style="margin:0;font-size:.8rem;color:#9db3c0">Sono gratis: la casa offre da bere.</p>
+        </div>
+        <div class="jb-pannello">
+          <h3>Volume</h3>
+          <div class="jb-volume"><span aria-hidden="true">🔈</span><input id="jb-volume" type="range" min="0" max="100" value="80" aria-label="Volume del jukebox"></div>
+        </div>
+        <div class="jb-pannello">
+          <h3>Già suonati</h3>
+          <ul class="jb-storico" id="jb-storico"></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+  <audio id="jb-audio"></audio>
 </dialog>
 
 <script>
@@ -394,10 +506,52 @@
     var scarichi = el("div", "scarichi");
     var a1 = document.createElement("a");
     a1.href = b.file_mp3; a1.download = ""; a1.textContent = "Scarica MP3 gratis";
+    a1.setAttribute("data-scarica", "mp3"); a1.setAttribute("data-id", b.id);
     var a2 = document.createElement("a");
     a2.href = b.file_pdf; a2.download = ""; a2.textContent = "Scarica il testo PDF";
+    a2.setAttribute("data-scarica", "pdf"); a2.setAttribute("data-id", b.id);
     scarichi.appendChild(a1); scarichi.appendChild(a2);
     li.appendChild(scarichi);
+
+    /* like anonimo e conteggio dei download */
+    var sociale = el("div", "sociale");
+    var like = document.createElement("button");
+    like.type = "button";
+    like.className = "like";
+    like.setAttribute("data-azione", "like");
+    like.setAttribute("data-id", b.id);
+    like.setAttribute("aria-pressed", "false");
+    var cuore = el("span", "cuore", "♥");
+    cuore.setAttribute("aria-hidden", "true");
+    var etichetta = el("span", "etichetta-like", "Mi piace");
+    var numLike = el("span", "num", "—");
+    numLike.setAttribute("data-contatore", b.id + "__like");
+    like.appendChild(cuore); like.appendChild(etichetta); like.appendChild(numLike);
+    var scar = el("span", "scaricamenti");
+    var freccia = el("span", null, "⬇");
+    freccia.setAttribute("aria-hidden", "true");
+    var numScar = el("span", "num", "—");
+    numScar.setAttribute("data-contatore", b.id + "__download");
+    scar.appendChild(freccia);
+    scar.appendChild(numScar);
+    scar.appendChild(document.createTextNode(" download"));
+    sociale.appendChild(like); sociale.appendChild(scar);
+    li.appendChild(sociale);
+
+    var extra = el("div", "azioni-extra");
+    var kara = document.createElement("button");
+    kara.type = "button";
+    kara.setAttribute("data-azione", "karaoke");
+    kara.setAttribute("data-id", b.id);
+    kara.textContent = "🎤 Canta con il karaoke";
+    var coda = document.createElement("button");
+    coda.type = "button";
+    coda.className = "oro";
+    coda.setAttribute("data-azione", "coda");
+    coda.setAttribute("data-id", b.id);
+    coda.textContent = "Aggiungi al jukebox";
+    extra.appendChild(kara); extra.appendChild(coda);
+    li.appendChild(extra);
 
     var det = document.createElement("details");
     det.className = "testo";
@@ -788,6 +942,8 @@
       catalogo.brani = Array.isArray(dati.brani) ? dati.brani : [];
       riempiFiltri();
       disegna();
+      window.MF = { brani: function(){ return catalogo.brani; } };
+      document.dispatchEvent(new CustomEvent("catalogo-pronto"));
     })
     .catch(function(err){
       conteggio.textContent = "Non riesco a leggere il catalogo (" + err.message + ").";
@@ -795,4 +951,5 @@
     });
 })();
 </script>
+<script src="app.js" defer></script>
 </html>
