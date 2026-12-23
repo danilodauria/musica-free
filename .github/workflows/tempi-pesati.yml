@@ -1,0 +1,42 @@
+name: Tempi pesati sulle sillabe
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/tempi-pesati.yml"
+permissions:
+  contents: write
+jobs:
+  aggiorna:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scarica e applica
+        run: |
+          set -euo pipefail
+          s() {
+            local tipo link
+            tipo=$(curl -fsSL --retry 4 --retry-delay 6 --max-time 120 -o "$2" -w '%{content_type}' "$1")
+            case "$tipo" in
+              *text/html*)
+                link=$(grep -o 'https://tmpfiles.org/dl/[^"]*' "$2" | head -1 || true)
+                if [ -z "$link" ]; then echo "Nessun collegamento per $1"; exit 1; fi
+                curl -fsSL --retry 4 --retry-delay 6 --max-time 300 -o "$2" "$link"
+                ;;
+            esac
+            if [ ! -s "$2" ]; then echo "File vuoto: $2"; exit 1; fi
+            echo "ok $2 $(stat -c %s "$2") byte"
+          }
+          s "https://tmpfiles.org/w0ARmDwZNVHb/app.js" app.js
+          s "https://tmpfiles.org/wJApmrw1Nw5l/catalogo.json" catalogo.json
+          node --check app.js
+          python3 -c "import json;c=json.load(open('catalogo.json'));print('brani',len(c['brani']),'tempi',sum(len(b['tempi']) for b in c['brani']))"
+      - name: Salva nel repository
+        run: |
+          set -euo pipefail
+          git config user.name "Musica Free"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "Nessuna modifica."; exit 0; fi
+          git commit -m "Tempi del karaoke in proporzione alle sillabe di ogni riga"
+          git push
