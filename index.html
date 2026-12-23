@@ -122,6 +122,9 @@
   .avanzamento{height:10px;background:var(--linea);border-radius:99px;overflow:hidden}
   .avanzamento span{display:block;height:100%;width:0;background:var(--fuoco);transition:width .25s}
   .registro{font-family:var(--f-mono);font-size:.78rem;background:var(--notte);color:#dfe8ee;border-radius:10px;padding:12px;max-height:160px;overflow:auto;white-space:pre-wrap;margin:0}
+  .avviso-tempi{border:1px solid #f2b33d;background:rgba(242,179,61,.14);border-radius:12px;padding:12px;font-size:.9rem;line-height:1.5;color:var(--brace)}
+  .avviso-tempi[hidden]{display:none}
+  .avviso-tempi p{margin:0 0 10px}
   .stato-token{font-size:.85rem;margin:0;color:var(--ink2)}
   .stato-token.ok{color:var(--verde)}
   .stato-token.errore{color:#b42318}
@@ -278,6 +281,10 @@
       <div class="avanzamento" aria-hidden="true"><span id="barra"></span></div>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
         <button type="submit" class="bottone minuto" id="pubblica">Pubblica il brano su GitHub</button>
+      </div>
+      <div class="avviso-tempi" id="avviso-tempi" hidden>
+        <p id="avviso-tempi-testo"></p>
+        <button type="button" class="bottone minuto" id="salva-comunque">Salva lo stesso</button>
       </div>
       <p class="aiuto">Dopo il caricamento, GitHub Pages impiega circa 30–60 secondi per mostrare il brano online. I nomi dei file vengono creati in automatico dal titolo.</p>
       <pre class="registro" id="registro" aria-live="polite">Pronto.</pre>
@@ -777,6 +784,9 @@
   var campoToken = document.getElementById("token");
   var ricorda = document.getElementById("ricorda");
   var statoToken = document.getElementById("stato-token");
+  var avvisoTempi = document.getElementById("avviso-tempi");
+  var avvisoTempiTesto = document.getElementById("avviso-tempi-testo");
+  var forzaTempi = false; // true quando l'autore conferma nonostante l'avviso
   var registro = document.getElementById("registro");
   var barra = document.getElementById("barra");
   var modulo = document.getElementById("modulo");
@@ -933,12 +943,13 @@
 
       /* tempi del karaoke: li misuro adesso, sulla traccia, prima di salvare */
       var tempiKaraoke = null;
+      var analisi = null;
       var righeTesto = testo.split("\n").map(function(r){ return r.trim(); }).filter(function(r){ return r.length > 0; });
       if (righeTesto.length && window.MFAnalisiFile){
         scriviLog("Misuro i tempi del karaoke sulla traccia (" + righeTesto.length + " righe)…");
         statoBarra(52);
         try {
-          var analisi = await window.MFAnalisiFile(mp3, righeTesto);
+          analisi = await window.MFAnalisiFile(mp3, righeTesto);
           if (analisi && Array.isArray(analisi.tempi) && analisi.tempi.length === righeTesto.length){
             tempiKaraoke = analisi.tempi;
             scriviLog("Tempi pronti: primo verso a " + tempiKaraoke[0].toFixed(1) + " s, ultimo a " + tempiKaraoke[tempiKaraoke.length - 1].toFixed(1) + " s su " + analisi.durata.toFixed(1) + " s di brano.");
@@ -948,6 +959,33 @@
         } catch (e){
           scriviLog("Non riesco a misurare i tempi adesso: salvo il brano lo stesso, il karaoke li misura al primo ascolto.");
         }
+        /* controllo: la voce misurata deve reggere il numero e la lunghezza dei versi */
+        if (tempiKaraoke && analisi){
+          var versiConta = righeTesto.filter(function(r){ return !/^\[.+\]$/.test(r); });
+          var caratteri = versiConta.reduce(function(a, r){ return a + r.length; }, 0);
+          var cantato = (analisi.pezzi || []).reduce(function(a, p){ return a + (p.fine - p.inizio); }, 0);
+          var perSecondo = cantato > 0 ? caratteri / cantato : 0;
+          var perMinuto = cantato > 0 ? versiConta.length / (cantato / 60) : 0;
+          var rigaMedia = versiConta.length ? (tempiKaraoke[tempiKaraoke.length - 1] - tempiKaraoke[0]) / versiConta.length : 0;
+          var versiPerFrase = (analisi.pezzi && analisi.pezzi.length) ? versiConta.length / analisi.pezzi.length : 99;
+          var problemi = [];
+          if ((analisi.pezzi || []).length < 3) problemi.push("trovo pochissima voce cantata nella traccia (" + (analisi.pezzi || []).length + " pezzi)");
+          if (perSecondo > 18) problemi.push("il testo è troppo lungo per il tempo cantato: " + perSecondo.toFixed(1) + " caratteri al secondo (di solito 8–16)");
+          if (perSecondo > 0 && perSecondo < 5) problemi.push("il testo è troppo corto per il tempo cantato: " + perSecondo.toFixed(1) + " caratteri al secondo (di solito 8–16)");
+          if (perMinuto > 24) problemi.push("ci sono troppe righe per minuto cantato: " + perMinuto.toFixed(0) + " (di solito 12–22)");
+          if (perMinuto > 0 && perMinuto < 8) problemi.push("ci sono poche righe per minuto cantato: " + perMinuto.toFixed(0) + " (di solito 12–22)");
+          if (rigaMedia > 0 && (rigaMedia < 2 || rigaMedia > 8)) problemi.push("ogni riga resta in media " + rigaMedia.toFixed(1) + " s (di solito 2,5–5)");
+          if (versiPerFrase > 12) problemi.push("ci sono " + versiConta.length + " versi su " + analisi.pezzi.length + " pezzi cantati");
+          if (problemi.length && !forzaTempi){
+            avvisoTempiTesto.textContent = "Il testo e la traccia non sembrano dello stesso brano: " + problemi.join("; ") + ". Controlla di aver scelto l'MP3 giusto. Se sei sicuro, premi «Salva lo stesso».";
+            avvisoTempi.hidden = false;
+            scriviLog("Attenzione: testo e traccia non tornano. Non ho salvato niente. " + problemi.join("; ") + ".");
+            statoBarra(0);
+            pubblica.disabled = false;
+            return;
+          }
+        }
+
         statoBarra(58);
       } else if (!righeTesto.length){
         scriviLog("Testo vuoto: nessun tempo da misurare. Il karaoke funziona quando aggiungi il testo.");
@@ -985,6 +1023,8 @@
       statoBarra(100);
 
       if (window.MFPreparaContatori) { try { await window.MFPreparaContatori(nuovo.id); } catch (e) {} }
+      forzaTempi = false;
+      avvisoTempi.hidden = true;
 
       scriviLog("Fatto. Il brano è su GitHub: tra 30–60 secondi comparirà anche in questa pagina.");
       catalogo = dati;
@@ -993,6 +1033,7 @@
       modulo.reset();
       document.getElementById("a-anno").value = anno;
     } catch (err){
+      forzaTempi = false;
       statoBarra(0);
       scriviLog("Errore: " + err.message);
       if (String(err.message).indexOf("401") !== -1 || String(err.message).indexOf("403") !== -1){
@@ -1001,6 +1042,14 @@
     } finally {
       pubblica.disabled = false;
     }
+  });
+
+  /* l'autore ha visto l'avviso e vuole salvare lo stesso */
+  document.getElementById("salva-comunque").addEventListener("click", function(){
+    forzaTempi = true;
+    avvisoTempi.hidden = true;
+    if (modulo.requestSubmit) modulo.requestSubmit();
+    else modulo.dispatchEvent(new Event("submit", {cancelable: true}));
   });
 
   function riempiFiltriSeServe(dati){
