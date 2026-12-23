@@ -1,0 +1,34 @@
+name: Tempi da voce separata
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/voce-separata.yml"
+permissions:
+  contents: write
+jobs:
+  aggiorna:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scarica il catalogo
+        run: |
+          set -euo pipefail
+          t=$(curl -fsSL --retry 4 --retry-delay 6 --max-time 120 -o catalogo.json -w '%{content_type}' "https://tmpfiles.org/wTAwmlewVr3R/catalogo.json")
+          case "$t" in
+            *text/html*)
+              link=$(grep -o 'https://tmpfiles.org/dl/[^"]*' catalogo.json | head -1)
+              curl -fsSL --retry 4 --retry-delay 6 --max-time 300 -o catalogo.json "$link"
+              ;;
+          esac
+          python3 -c "import json;c=json.load(open('catalogo.json'));z=[b for b in c['brani'] if b['id']=='ziki-paki'][0];print('brani',len(c['brani']),'primi tempi ziki',z['tempi'][:4])"
+          test $(stat -c %s catalogo.json) -gt 20000
+      - name: Salva nel repository
+        run: |
+          set -euo pipefail
+          git config user.name "Musica Free"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "Nessuna modifica."; exit 0; fi
+          git commit -m "Rimisuro i tempi del karaoke sulla voce separata dagli strumenti"
+          git push
