@@ -529,6 +529,12 @@
 
   function apriKaraoke(id) {
     var b = branoDa(id);
+    if (!b) return;
+    apriBrano(b);
+  }
+
+  /* apre il karaoke su un brano qualsiasi, anche non ancora nel catalogo */
+  function apriBrano(b) {
     if (!b || !kar.finestra) return;
     kar.brano = b;
     kar.righe = spezzaTesto(b.testo);
@@ -558,6 +564,22 @@
     if (kar.giro) cancelAnimationFrame(kar.giro);
     ciclo();
   }
+
+  /* prova dall'Area autore: MP3 locale e tempi appena misurati */
+  window.MFKaraokeProva = function (dati) {
+    if (!dati || !dati.url) return;
+    apriBrano({
+      id: "prova-autore",
+      titolo: dati.titolo || "Prova dei tempi",
+      anno: dati.anno || new Date().getFullYear(),
+      tipologia: "prova, non ancora pubblicato",
+      file_mp3: dati.url,
+      file_pdf: "",
+      testo: dati.testo || "",
+      tempi: Array.isArray(dati.tempi) ? dati.tempi : null
+    });
+    if (Array.isArray(dati.tempi) && dati.tempi.length) kar.tempi = dati.tempi.slice();
+  };
 
   function chiudiKaraoke() {
     if (st.finestra && st.finestra.open) st.finestra.close();

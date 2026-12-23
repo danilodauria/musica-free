@@ -122,6 +122,11 @@
   .avanzamento{height:10px;background:var(--linea);border-radius:99px;overflow:hidden}
   .avanzamento span{display:block;height:100%;width:0;background:var(--fuoco);transition:width .25s}
   .registro{font-family:var(--f-mono);font-size:.78rem;background:var(--notte);color:#dfe8ee;border-radius:10px;padding:12px;max-height:160px;overflow:auto;white-space:pre-wrap;margin:0}
+  .anteprima-tempi{border:1px solid var(--linea);border-radius:12px;padding:12px;background:var(--bg)}
+  .anteprima-tempi[hidden]{display:none}
+  .anteprima-cima{margin:0 0 8px;font-size:.9rem;color:var(--ink2)}
+  .anteprima-lista{margin:0 0 10px;padding-left:24px;font-size:.88rem;line-height:1.6;max-height:190px;overflow:auto;color:var(--brace)}
+  .anteprima-lista b{font-family:var(--f-mono,monospace);color:var(--fuoco);margin-right:8px}
   .avviso-tempi{border:1px solid #f2b33d;background:rgba(242,179,61,.14);border-radius:12px;padding:12px;font-size:.9rem;line-height:1.5;color:var(--brace)}
   .avviso-tempi[hidden]{display:none}
   .avviso-tempi p{margin:0 0 10px}
@@ -281,6 +286,11 @@
       <div class="avanzamento" aria-hidden="true"><span id="barra"></span></div>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
         <button type="submit" class="bottone minuto" id="pubblica">Pubblica il brano su GitHub</button>
+      </div>
+      <div class="anteprima-tempi" id="anteprima-tempi" hidden>
+        <p class="anteprima-cima">Tempi misurati per il karaoke: <b id="anteprima-conteggio"></b></p>
+        <ol class="anteprima-lista" id="anteprima-lista"></ol>
+        <button type="button" class="bottone chiaro minuto" id="prova-karaoke">Apri il karaoke di prova</button>
       </div>
       <div class="avviso-tempi" id="avviso-tempi" hidden>
         <p id="avviso-tempi-testo"></p>
@@ -787,6 +797,48 @@
   var avvisoTempi = document.getElementById("avviso-tempi");
   var avvisoTempiTesto = document.getElementById("avviso-tempi-testo");
   var forzaTempi = false; // true quando l'autore conferma nonostante l'avviso
+  var anteprimaTempi = document.getElementById("anteprima-tempi");
+  var anteprimaLista = document.getElementById("anteprima-lista");
+  var anteprimaConteggio = document.getElementById("anteprima-conteggio");
+  var provaKaraoke = document.getElementById("prova-karaoke");
+  var provaUrl = null;
+
+  function tempoBreve(t){
+    var m = Math.floor(t / 60);
+    var s = (t - m * 60).toFixed(1);
+    if (parseFloat(s) < 10) s = "0" + s;
+    return m + ":" + s;
+  }
+
+  /* mostra le prime righe con il tempo misurato e prepara il karaoke di prova */
+  function mostraAnteprima(titolo, testo, tempi, file){
+    var righe = String(testo).split("\n").map(function(r){ return r.trim(); }).filter(function(r){ return r.length > 0; });
+    var mostrate = 0;
+    anteprimaLista.textContent = "";
+    righe.forEach(function(r, i){
+      if (mostrate >= 8) return;
+      if (/^\[.+\]$/.test(r)) return;
+      if (typeof tempi[i] !== "number") return;
+      var li = document.createElement("li");
+      var quando = document.createElement("b");
+      quando.textContent = tempoBreve(tempi[i]);
+      li.appendChild(quando);
+      li.appendChild(document.createTextNode(r));
+      anteprimaLista.appendChild(li);
+      mostrate++;
+    });
+    anteprimaConteggio.textContent = tempi.length + " righe, primo verso a " + tempoBreve(tempi[0]) + "";
+    if (provaUrl) { try { URL.revokeObjectURL(provaUrl); } catch (e) {} }
+    provaUrl = URL.createObjectURL(file);
+    anteprimaTempi._dati = { titolo: titolo, testo: testo, tempi: tempi, url: provaUrl };
+    anteprimaTempi.hidden = false;
+  }
+
+  provaKaraoke.addEventListener("click", function(){
+    var dati = anteprimaTempi._dati;
+    if (!dati) return;
+    if (window.MFKaraokeProva) window.MFKaraokeProva(dati);
+  });
   var registro = document.getElementById("registro");
   var barra = document.getElementById("barra");
   var modulo = document.getElementById("modulo");
@@ -959,6 +1011,8 @@
         } catch (e){
           scriviLog("Non riesco a misurare i tempi adesso: salvo il brano lo stesso, il karaoke li misura al primo ascolto.");
         }
+        if (tempiKaraoke) mostraAnteprima(titolo, testo, tempiKaraoke, mp3);
+
         /* controllo: la voce misurata deve reggere il numero e la lunghezza dei versi */
         if (tempiKaraoke && analisi){
           var versiConta = righeTesto.filter(function(r){ return !/^\[.+\]$/.test(r); });
