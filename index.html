@@ -477,6 +477,44 @@
     });
   }
 
+  /* file LRC: le stesse righe del karaoke, con i tempi già misurati */
+  function tempoLrc(t){
+    t = Math.max(0, t);
+    var m = Math.floor(t / 60);
+    var s = (t - m * 60).toFixed(2);
+    if (parseFloat(s) < 10) s = "0" + s;
+    return (m < 10 ? "0" + m : m) + ":" + s;
+  }
+
+  function testoLrc(b){
+    var righe = String(b.testo || "").split("\n").map(function(r){ return r.trim(); }).filter(function(r){ return r.length > 0; });
+    var tempi = Array.isArray(b.tempi) ? b.tempi : [];
+    var fine = tempi.length ? tempi[tempi.length - 1] + 8 : 0;
+    var righeLrc = [
+      "[ti:" + b.titolo + "]",
+      "[ar:Danilo D'Auria]",
+      "[al:Musica Free " + b.anno + "]",
+      "[by:Musica Free]",
+      "[re:https://danilodauria.github.io/musica-free/]",
+      "[length:" + tempoLrc(fine).slice(0, 5) + "]",
+      "[ve:1.0]"
+    ];
+    righe.forEach(function(r, i){
+      if (/^\[.*\]$/.test(r)) return;               // le targhette [Strofa] non servono al lettore
+      if (typeof tempi[i] !== "number") return;
+      righeLrc.push("[" + tempoLrc(tempi[i]) + "]" + r);
+    });
+    righeLrc.push("[" + tempoLrc(fine) + "]");
+    return righeLrc.join("\r\n") + "\r\n";
+  }
+
+  function scaricaLrc(b){
+    var blob = new Blob([testoLrc(b)], {type: "text/plain;charset=utf-8"});
+    var url = URL.createObjectURL(blob);
+    scaricaDiretto(url, nomeFile(b.titolo) + ".lrc");
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 60000);
+  }
+
   function scheda(b, numero){
     var li = el("li", "brano");
     li.id = "brano-" + b.id;
@@ -520,6 +558,18 @@
     a2.href = b.file_pdf; a2.download = ""; a2.textContent = "Scarica il testo PDF";
     a2.setAttribute("data-scarica", "pdf"); a2.setAttribute("data-id", b.id);
     scarichi.appendChild(a1); scarichi.appendChild(a2);
+    if (Array.isArray(b.tempi) && b.tempi.length){
+      var a3 = document.createElement("a");
+      a3.href = "#";
+      a3.textContent = "Scarica il testo LRC con i tempi";
+      a3.setAttribute("data-scarica", "lrc");
+      a3.setAttribute("data-id", b.id);
+      a3.addEventListener("click", function(ev){
+        ev.preventDefault();
+        scaricaLrc(b);
+      });
+      scarichi.appendChild(a3);
+    }
     li.appendChild(scarichi);
 
     /* like anonimo e conteggio dei download */

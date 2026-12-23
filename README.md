@@ -52,6 +52,10 @@ Ogni scheda ha il pulsante **Canta con il karaoke**. Il pannello mostra il testo
 - testo più grande o più piccolo e schermo intero;
 - tasti rapidi: barra spaziatrice per avviare, frecce per le righe, Esc per chiudere.
 
+### Testo sincronizzato (LRC)
+
+Ogni scheda ha il pulsante **Scarica il testo LRC con i tempi**. Il file `.lrc` ha lo stesso nome del brano e contiene le righe con il tempo di ingresso: `[01:12.35]ecco la riga`. Si apre nei lettori che leggono gli LRC (per esempio foobar2000, AIMP, VLC, i lettori dei telefoni) e mostra il testo sincronizzato con l'MP3. Lo crea la pagina dal campo `tempi` di `catalogo.json`, quindi corrisponde al karaoke del sito.
+
 ### Modalità solo testo
 
 Nel karaoke il pulsante **Solo testo** porta il brano a tutto schermo: si vedono solo le righe, che scorrono da sole e si accendono una alla volta. Non ci sono comandi, a parte il pulsante **× Esci** in alto a destra. Serve per proiettare il testo o per leggerlo dal telefono.
