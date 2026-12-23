@@ -881,6 +881,28 @@
       var b64pdf = await leggiFileB64(pdf);
       statoBarra(45);
 
+      /* tempi del karaoke: li misuro adesso, sulla traccia, prima di salvare */
+      var tempiKaraoke = null;
+      var righeTesto = testo.split("\n").map(function(r){ return r.trim(); }).filter(function(r){ return r.length > 0; });
+      if (righeTesto.length && window.MFAnalisiFile){
+        scriviLog("Misuro i tempi del karaoke sulla traccia (" + righeTesto.length + " righe)…");
+        statoBarra(52);
+        try {
+          var analisi = await window.MFAnalisiFile(mp3, righeTesto);
+          if (analisi && Array.isArray(analisi.tempi) && analisi.tempi.length === righeTesto.length){
+            tempiKaraoke = analisi.tempi;
+            scriviLog("Tempi pronti: primo verso a " + tempiKaraoke[0].toFixed(1) + " s, ultimo a " + tempiKaraoke[tempiKaraoke.length - 1].toFixed(1) + " s su " + analisi.durata.toFixed(1) + " s di brano.");
+          } else {
+            scriviLog("La misura non torna con le righe: salvo il brano senza tempi, il karaoke li misura al primo ascolto.");
+          }
+        } catch (e){
+          scriviLog("Non riesco a misurare i tempi adesso: salvo il brano lo stesso, il karaoke li misura al primo ascolto.");
+        }
+        statoBarra(58);
+      } else if (!righeTesto.length){
+        scriviLog("Testo vuoto: nessun tempo da misurare. Il karaoke funziona quando aggiungi il testo.");
+      }
+
       var percorsoMp3 = "archivio/" + anno + "/" + cartella + "/mp3/" + nomeBase + ".mp3";
       var percorsoPdf = "archivio/" + anno + "/" + cartella + "/pdf/" + nomeBase + "_Testo_Ufficiale.pdf";
 
@@ -902,6 +924,7 @@
         file_pdf: percorsoPdf,
         testo: testo
       };
+      if (tempiKaraoke) nuovo.tempi = tempiKaraoke;
       dati.brani.unshift(nuovo);
       dati.autore = dati.autore || "Danilo D'Auria";
       dati.licenza = dati.licenza || "CC BY-NC-ND 4.0";

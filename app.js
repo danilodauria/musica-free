@@ -379,24 +379,45 @@
     return tempi;
   }
 
-  function analizzaTraccia(url, righe) {
+  /* misura un audio già decodificato: usata sia dal karaoke sia dall'Area autore */
+  function analizzaAudio(buf, righe) {
     var Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) return Promise.reject(new Error("Audio non disponibile"));
-    return fetch(url).then(function (r) {
-      if (!r.ok) throw new Error("Traccia non trovata");
-      return r.arrayBuffer();
-    }).then(function (buf) {
-      var ctx = new Ctx();
-      return ctx.decodeAudioData(buf).then(function (audio) {
-        var trovati = fraseggiCantati(audio);
-        var tempi = allineaRighe(righe, trovati.pezzi, trovati.attacchi, audio.duration);
-        if (ctx.close) ctx.close();
-        return { tempi: tempi, pezzi: trovati.pezzi, attacchi: trovati.attacchi, durata: audio.duration };
-      });
+    var ctx = new Ctx();
+    return new Promise(function (ok, ko) {
+      ctx.decodeAudioData(buf,
+        function (audio) {
+          try {
+            var trovati = fraseggiCantati(audio);
+            var tempi = allineaRighe(righe, trovati.pezzi, trovati.attacchi, audio.duration);
+            if (ctx.close) ctx.close();
+            ok({ tempi: tempi, pezzi: trovati.pezzi, attacchi: trovati.attacchi, durata: audio.duration });
+          } catch (e) {
+            if (ctx.close) ctx.close();
+            ko(e);
+          }
+        },
+        function (e) {
+          if (ctx.close) ctx.close();
+          ko(e || new Error("Traccia non decodificabile"));
+        });
     });
   }
 
+  function analizzaTraccia(url, righe) {
+    return fetch(url).then(function (r) {
+      if (!r.ok) throw new Error("Traccia non trovata");
+      return r.arrayBuffer();
+    }).then(function (buf) { return analizzaAudio(buf, righe); });
+  }
+
   window.MFAnalisi = function (url, righe) { return analizzaTraccia(url, righe); };
+
+  /* misura un file scelto dall'utente, prima di caricarlo: serve all'Area autore */
+  window.MFAnalisiFile = function (file, righe) {
+    if (!file || !file.arrayBuffer) return Promise.reject(new Error("File non leggibile"));
+    return file.arrayBuffer().then(function (buf) { return analizzaAudio(buf, righe); });
+  };
 
   function tempiDi(id) {
     var salvati = leggi("mf-tempi-" + id, "");

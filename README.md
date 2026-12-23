@@ -60,7 +60,7 @@ Se la musica è in riproduzione il testo segue la voce. Se la musica è ferma il
 
 I tempi delle righe non sono inventati: il sito legge la traccia, trova dove canta la voce (i fraseggi) e dove parte ogni verso (gli attacchi), e allinea il testo su quelli. Così il cronometro parte dopo l'intro e ogni riga entra con la voce.
 
-I tempi misurati stanno nel campo `tempi` di `catalogo.json`, quindi la pagina li usa subito. Per un brano nuovo la misura si fa nel browser al primo ascolto e resta salvata sul dispositivo. Il pannello **Regia dei tempi** serve solo per ritocchi: si segna l'inizio di una riga e quel tempo vince su tutto.
+I tempi misurati stanno nel campo `tempi` di `catalogo.json`, quindi la pagina li usa subito. Anche l'**Area autore** li misura prima di salvare: quando premi «Pubblica», il sito legge l'MP3 che hai scelto, trova la voce e scrive i tempi insieme al brano. Il brano nuovo nasce già sincronizzato, per tutti. Il pannello **Regia dei tempi** serve solo per ritocchi: si segna l'inizio di una riga e quel tempo vince su tutto.
 
 ## Jukebox
 
