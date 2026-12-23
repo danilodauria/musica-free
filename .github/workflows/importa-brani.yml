@@ -14,7 +14,20 @@ jobs:
       - name: Scarica i file del sito
         run: |
           set -euo pipefail
-          s() { mkdir -p "$(dirname "$2")"; curl -fsSL --retry 4 --retry-delay 6 --max-time 300 -o "$2" "$1"; echo "ok $2"; }
+          s() {
+            local tipo link
+            mkdir -p "$(dirname "$2")"
+            tipo=$(curl -fsSL --retry 4 --retry-delay 6 --max-time 300 -o "$2" -w '%{content_type}' "$1")
+            case "$tipo" in
+              *text/html*)
+                link=$(grep -o 'https://tmpfiles.org/dl/[^"]*' "$2" | head -1 || true)
+                if [ -z "$link" ]; then echo "Nessun collegamento per $1"; exit 1; fi
+                curl -fsSL --retry 4 --retry-delay 6 --max-time 300 -o "$2" "$link"
+                ;;
+            esac
+            if [ ! -s "$2" ]; then echo "File vuoto: $2"; exit 1; fi
+            echo "ok $2 $(stat -c %s "$2") byte"
+          }
           s "https://tmpfiles.org/dl/w1Ac42kXqZvy/07_valerio_er_bomber_del_suo_papa.mp3" "archivio/2026/dediche-e-famiglia/mp3/07_Valerio_Er_bomber_del_suo_papa.mp3"
           s "https://tmpfiles.org/dl/wOAU47kGqoir/07_valerio_er_bomber_del_suo_papa_testo_ufficiale.pdf" "archivio/2026/dediche-e-famiglia/pdf/07_Valerio_Er_bomber_del_suo_papa_Testo_Ufficiale.pdf"
           s "https://tmpfiles.org/dl/waAS4Lkvqw27/03_l_inganno_che_apre_la_porta.mp3" "archivio/2026/formazione-e-crescita/mp3/03_L_inganno_che_apre_la_porta.mp3"
@@ -34,7 +47,7 @@ jobs:
           s "https://tmpfiles.org/dl/wwAv4RkE8BGc/atkinson-400.woff2" "fonti/atkinson-400.woff2"
           s "https://tmpfiles.org/dl/wPAq4ZkP8CPc/atkinson-400i.woff2" "fonti/atkinson-400i.woff2"
           s "https://tmpfiles.org/dl/w9A74kk6EWgi/atkinson-700.woff2" "fonti/atkinson-700.woff2"
-          s "https://tmpfiles.org/dl/w2AB47kREK1f/fonti.css" "fonti/fonti.css"
+          s "https://tmpfiles.org/dl/wtAS404wlwkI/fonti.css" "fonti/fonti.css"
           s "https://tmpfiles.org/dl/wKA147kYENxN/jetbrains-400.woff2" "fonti/jetbrains-400.woff2"
           s "https://tmpfiles.org/dl/w6AZ4Tk3pYdy/youngserif-400.woff2" "fonti/youngserif-400.woff2"
           s "https://tmpfiles.org/dl/wPAF42kkp2zj/fenice.svg" "fenice.svg"
