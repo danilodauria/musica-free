@@ -52,6 +52,12 @@ Ogni scheda ha il pulsante **Canta con il karaoke**. Il pannello mostra il testo
 - testo più grande o più piccolo e schermo intero;
 - tasti rapidi: barra spaziatrice per avviare, frecce per le righe, Esc per chiudere.
 
+### Modalità solo testo
+
+Nel karaoke il pulsante **Solo testo** porta il brano a tutto schermo: si vedono solo le righe, che scorrono da sole e si accendono una alla volta. Non ci sono comandi, a parte il pulsante **× Esci** in alto a destra. Serve per proiettare il testo o per leggerlo dal telefono.
+
+Se la musica è in riproduzione il testo segue la voce. Se la musica è ferma il testo scorre lo stesso, allo stesso ritmo: così si può leggere senza audio. Con la barra spaziatrice si mette in pausa e si riprende; con Esc si torna al karaoke.
+
 I tempi delle righe non sono inventati: il sito legge la traccia, trova dove canta la voce (i fraseggi) e dove parte ogni verso (gli attacchi), e allinea il testo su quelli. Così il cronometro parte dopo l'intro e ogni riga entra con la voce.
 
 I tempi misurati stanno nel campo `tempi` di `catalogo.json`, quindi la pagina li usa subito. Per un brano nuovo la misura si fa nel browser al primo ascolto e resta salvata sul dispositivo. Il pannello **Regia dei tempi** serve solo per ritocchi: si segna l'inizio di una riga e quel tempo vince su tutto.

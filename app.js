@@ -557,6 +557,7 @@
   }
 
   function chiudiKaraoke() {
+    if (st.finestra && st.finestra.open) st.finestra.close();
     kar.audio.pause();
     if (kar.giro) cancelAnimationFrame(kar.giro);
     kar.giro = null;
@@ -682,8 +683,24 @@
       kar.giro = null;
     });
 
+    // solo testo: entra e esce
+    var apriTesto = document.getElementById("kar-solo-testo");
+    if (apriTesto) apriTesto.addEventListener("click", apriSoloTesto);
+    if (st.esci) st.esci.addEventListener("click", chiudiSoloTesto);
+    if (st.finestra) {
+      st.finestra.addEventListener("close", function () { stFerma(); });
+      // Esc chiude solo il solo testo e lascia aperto il karaoke
+      st.finestra.addEventListener("cancel", function (ev) { ev.preventDefault(); chiudiSoloTesto(); });
+    }
+
     // scorciatoie da tastiera
     document.addEventListener("keydown", function (ev) {
+      if (st.finestra && st.finestra.open) {
+        // nella modalità solo testo resta solo la barra spaziatrice;
+        // Esc passa al browser, che chiude il solo testo e non il karaoke
+        if (ev.key === " ") { ev.preventDefault(); parti(); }
+        return;
+      }
       if (!kar.finestra.open) return;
       var t = ev.target.tagName;
       if (t === "INPUT" || t === "TEXTAREA" || t === "SELECT") return;
@@ -692,6 +709,112 @@
       else if (ev.key === "ArrowLeft") { ev.preventDefault(); vaiAllaRiga(-1); }
       else if (ev.key === "Escape") { chiudiKaraoke(); }
     });
+  }
+
+  /* ===================================================================
+     2b. Modalità solo testo: il testo scorre a tutto schermo
+     =================================================================== */
+  var st = {
+    finestra: document.getElementById("solo-testo"),
+    righeEl: document.getElementById("st-righe"),
+    esci: document.getElementById("st-esci"),
+    t: 0,
+    ultimo: 0,
+    y: 0,
+    giro: null
+  };
+
+  function stDisegna() {
+    if (!st.righeEl) return;
+    st.righeEl.textContent = "";
+    kar.righe.forEach(function (testo, i) {
+      var p = document.createElement("p");
+      if (eSezione(testo)) {
+        p.className = "sezione";
+        p.textContent = testo.replace(/[\[\]]/g, "");
+      } else {
+        p.textContent = testo;
+      }
+      p.setAttribute("data-riga", String(i));
+      st.righeEl.appendChild(p);
+    });
+  }
+
+  function stScorri() {
+    if (!st.righeEl) return;
+    var corrente = indiceA(st.t - kar.scartoVal);
+    while (corrente < kar.righe.length && eSezione(kar.righe[corrente])) corrente++;
+    if (corrente >= kar.righe.length) corrente = kar.righe.length - 1;
+    var nodo = st.righeEl.querySelector('[data-riga="' + corrente + '"]');
+    var accesi = st.righeEl.querySelectorAll(".ora");
+    for (var a = 0; a < accesi.length; a++) accesi[a].classList.remove("ora");
+    if (nodo) nodo.classList.add("ora");
+    // la sezione in corso resta accesa in oro
+    for (var k = corrente; k >= 0; k--) {
+      if (eSezione(kar.righe[k])) {
+        var s = st.righeEl.querySelector('[data-riga="' + k + '"]');
+        if (s) s.classList.add("ora");
+        break;
+      }
+    }
+    if (!nodo) return;
+    var H = st.finestra.clientHeight || window.innerHeight;
+    var meta = H / 2;
+    var target = meta - (nodo.offsetTop + nodo.offsetHeight / 2);
+    st.y += (target - st.y) * 0.16;
+    if (Math.abs(target - st.y) < 0.4) st.y = target;
+    st.righeEl.style.transform = "translate3d(0," + st.y.toFixed(2) + "px,0)";
+  }
+
+  function stPasso() {
+    if (!st.finestra || !st.finestra.open) { stFerma(); return; }
+    var ora = performance.now();
+    var dt = st.ultimo ? Math.min(0.25, (ora - st.ultimo) / 1000) : 0;
+    st.ultimo = ora;
+    if (kar.audio && !kar.audio.paused) {
+      st.t = kar.audio.currentTime; // segue la musica
+    } else {
+      st.t += dt; // senza musica il testo scorre lo stesso, allo stesso ritmo
+      var fine = durataNota();
+      if (fine && st.t > fine) st.t = fine;
+    }
+    stScorri();
+  }
+
+  function stFerma() {
+    if (st.giro) clearInterval(st.giro);
+    st.giro = null;
+    st.ultimo = 0;
+  }
+
+  function apriSoloTesto() {
+    if (!st.finestra || !kar.brano) return;
+    stDisegna();
+    // se i tempi non ci sono ancora, uso la stima: il testo scorre lo stesso
+    if (!kar.tempi || !kar.tempi.length || kar.tempi.length !== kar.righe.length) {
+      kar.tempi = stimaTempi(kar.righe, durataNota() || 210);
+    }
+    st.t = kar.audio.currentTime || 0;
+    st.y = 0;
+    st.ultimo = 0;
+    if (st.righeEl) st.righeEl.style.transform = "translate3d(0,0,0)";
+    if (typeof st.finestra.showModal === "function") { if (!st.finestra.open) st.finestra.showModal(); }
+    else st.finestra.setAttribute("open", "");
+    document.body.style.overflow = "hidden";
+    stScorri();
+    stFerma();
+    st.giro = setInterval(stPasso, 33);
+  }
+
+  function chiudiSoloTesto() {
+    stFerma();
+    // se il brano era fermo, la lettura riporta il karaoke dove siamo arrivati
+    if (kar.audio && kar.audio.paused && isFinite(st.t)) {
+      var d = durataNota();
+      kar.audio.currentTime = Math.max(0, d ? Math.min(d, st.t) : st.t);
+    }
+    document.body.style.overflow = "";
+    if (st.finestra && st.finestra.open) st.finestra.close();
   }
 
   /* ===================================================================

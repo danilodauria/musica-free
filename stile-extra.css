@@ -1,6 +1,21 @@
 /* Stili per Karaoke, Jukebox e contatori di Musica Free.
    Usano le stesse variabili di colore di index.html. */
 
+/* ---------- Modalità solo testo: il testo scorre a tutto schermo ---------- */
+dialog.solo-testo{border:0;padding:0;max-width:none;max-height:none;width:100%;height:100%;background:#070d12;color:#f2f6f8;border-radius:0;overflow:hidden}
+dialog.solo-testo::backdrop{background:#070d12}
+.st{position:relative;height:100%;overflow:hidden}
+.st::before,.st::after{content:"";position:absolute;left:0;right:0;height:20vh;z-index:2;pointer-events:none}
+.st::before{top:0;background:linear-gradient(#070d12,rgba(7,13,18,0))}
+.st::after{bottom:0;background:linear-gradient(rgba(7,13,18,0),#070d12)}
+.st-righe{position:absolute;top:0;left:0;right:0;display:grid;gap:clamp(10px,1.6vh,22px);padding:50vh 0;margin:0 auto;max-width:min(90vw,54ch);text-align:center;will-change:transform}
+.st-righe p{margin:0;font-family:var(--f-display);font-size:clamp(1.35rem,2.9vw,2.5rem);line-height:1.3;color:#526a78;transition:color .25s;text-wrap:balance}
+.st-righe p.ora{color:#fff}
+.st-righe p.sezione{font-family:var(--f-mono);font-size:clamp(.8rem,1.3vw,.98rem);letter-spacing:.16em;text-transform:uppercase;color:#7c6a3f;margin:clamp(12px,3vh,36px) 0 0}
+.st-righe p.sezione.ora{color:var(--oro)}
+.st-esci{position:absolute;top:12px;right:12px;z-index:3;font:700 .8rem var(--f-body);color:#dfeaf0;background:rgba(27,47,60,.9);border:1px solid #3d5766;border-radius:99px;padding:9px 15px;cursor:pointer}
+.st-esci:hover{border-color:var(--oro);color:#fff}
+
 /* ---------- Contatori e pulsanti sociali dentro la scheda ---------- */
 .sociale{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:2px}
 .like{display:inline-flex;align-items:center;gap:8px;font:700 .88rem var(--f-body);border:1px solid var(--linea);background:var(--bg);color:var(--brace);border-radius:99px;padding:7px 14px;cursor:pointer}
@@ -28,6 +43,7 @@ dialog.karaoke::backdrop, dialog.jukebox::backdrop{background:rgba(10,18,24,.85)
 .kar .tondo{width:42px;height:42px;border-radius:50%;border:1px solid #3d5766;background:#1b2f3c;color:#eaf2f6;font-size:1.05rem;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
 .kar .tondo:hover{border-color:var(--oro);color:var(--alba)}
 .kar .tondo.grande{width:58px;height:58px;font-size:1.3rem;background:var(--fuoco);border-color:var(--fuoco);color:#fff}
+.kar .tondo.largo{width:auto;padding:0 14px;border-radius:99px;font:700 .78rem var(--f-body)}
 
 .kar-palco{display:grid;grid-template-rows:1fr auto 1fr;align-items:center;text-align:center;gap:10px;overflow:hidden;position:relative;padding:8px 0}
 .kar-riga{font-family:var(--f-display);font-size:clamp(1.5rem,4.4vw,3.4rem);line-height:1.2;color:#fff;margin:0;transition:opacity .2s;text-wrap:balance}

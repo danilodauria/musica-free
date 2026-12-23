@@ -295,6 +295,7 @@
       <div class="spazio">
         <button type="button" class="tondo" id="kar-precedente-brano" aria-label="Brano precedente">⏮</button>
         <button type="button" class="tondo" id="kar-brano-dopo" aria-label="Brano successivo">⏭</button>
+        <button type="button" class="tondo largo" id="kar-solo-testo">Solo testo</button>
         <button type="button" class="tondo" id="kar-schermo" aria-label="Schermo intero">⛶</button>
         <button type="button" class="tondo" id="kar-chiudi" aria-label="Chiudi il karaoke">×</button>
       </div>
@@ -339,6 +340,14 @@
     </div>
   </div>
   <audio id="kar-audio"></audio>
+</dialog>
+
+<!-- ===================== Solo testo ===================== -->
+<dialog id="solo-testo" class="solo-testo" aria-label="Testo a tutto schermo">
+  <div class="st">
+    <div class="st-righe" id="st-righe"></div>
+    <button type="button" class="st-esci" id="st-esci" aria-label="Esci dalla modalità solo testo">× Esci</button>
+  </div>
 </dialog>
 
 <!-- ===================== Jukebox ===================== -->
