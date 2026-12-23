@@ -43,16 +43,35 @@
     if (!forza && c && (Date.now() - c.quando) < DURATA_CACHE) return Promise.resolve(c.valore);
     return fetch(ABACUS + "/get/" + NAMESPACE + "/" + encodeURIComponent(chiave), { cache: "no-store", mode: "cors" })
       .then(function (r) {
-        if (r.status === 404) return { value: 0 }; // contatore non ancora creato
+        // 404 vuol dire contatore mai usato: resta il trattino, nessun numero inventato
+        if (r.status === 404) return { value: null };
         if (r.status === 429) throw new Error("troppe richieste");
         if (!r.ok) throw new Error(String(r.status));
         return r.json();
       })
       .then(function (d) {
-        var v = (d && typeof d.value === "number") ? d.value : 0;
+        var v = (d && typeof d.value === "number") ? d.value : null;
+        if (v === null) return null;
         memoria[chiave] = { valore: v, quando: Date.now() };
         return v;
       });
+  }
+
+  /* usata dall'Area autore quando pubblica un brano nuovo */
+  window.MFPreparaContatori = function (id) {
+    return Promise.all([preparaContatore(id + "__like"), preparaContatore(id + "__download")]);
+  };
+
+  /* crea il contatore a 0 la prima volta, così le letture non danno 404 */
+  function preparaContatore(chiave) {
+    if (memoria[chiave]) return Promise.resolve(memoria[chiave].valore);
+    return fetch(ABACUS + "/create/" + NAMESPACE + "/" + encodeURIComponent(chiave) + "?initializer=0", { cache: "no-store", mode: "cors" })
+      .then(function (r) {
+        if (r.status === 201) { memoria[chiave] = { valore: 0, quando: Date.now() }; return 0; }
+        if (r.status === 409) return 0; // esisteva già
+        return null;
+      })
+      .catch(function () { return null; });
   }
 
   function contatoreHit(chiave, tentativo) {
@@ -106,7 +125,7 @@
       if (i >= chiavi.length) return;
       var chiave = chiavi[i++];
       contatoreGet(chiave).then(function (v) {
-        mostraContatore(chiave, v);
+        if (v !== null) mostraContatore(chiave, v);
       }).catch(function () {}).then(function () {
         setTimeout(passo, 220);
       });
@@ -114,7 +133,7 @@
   }
 
   function caricaLike(chiave) {
-    contatoreGet(chiave, true).then(function (v) { mostraContatore(chiave, v); }).catch(function () {});
+    contatoreGet(chiave, true).then(function (v) { if (v !== null) mostraContatore(chiave, v); }).catch(function () {});
   }
 
   function segnaLike(btn) {

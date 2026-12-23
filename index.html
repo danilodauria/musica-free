@@ -902,6 +902,8 @@
       await scriviFileGithub("catalogo.json", b64utf8(JSON.stringify(dati, null, 2) + "\n"), "Aggiungo " + titolo + " al catalogo", token);
       statoBarra(100);
 
+      if (window.MFPreparaContatori) { try { await window.MFPreparaContatori(nuovo.id); } catch (e) {} }
+
       scriviLog("Fatto. Il brano è su GitHub: tra 30–60 secondi comparirà anche in questa pagina.");
       catalogo = dati;
       riempiFiltriSeServe(dati);
