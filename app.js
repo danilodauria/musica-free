@@ -317,7 +317,19 @@
     return uniti.filter(function (p) { return (p.fine - p.inizio) >= 0.30; });
   }
 
-  /* distribuisce le righe del testo sul tempo in cui si canta davvero */
+  /* quanto «dura» una riga: numero di sillabe, con un minimo */
+  function pesoRiga(r) {
+    var testo = String(r || "").toLowerCase().replace(/[^a-zàèéìòù\s']/g, " ");
+    var n = 0;
+    testo.split(/\s+/).forEach(function (parola) {
+      var gruppi = parola.match(/[aeiouàèéìòù]+/g);
+      if (gruppi) n += gruppi.length;
+    });
+    return Math.max(3, n);
+  }
+
+  /* distribuisce le righe del testo sul tempo in cui si canta davvero,
+     dando a ogni riga una fetta proporzionale alle sue sillabe */
   function allineaRighe(righe, pezzi, durata) {
     var tempi = new Array(righe.length);
     if (!pezzi.length) return stimaTempi(righe, durata);
@@ -328,19 +340,36 @@
     var indici = [];
     for (var i = 0; i < righe.length; i++) indici.push(eSezione(righe[i]) ? null : i);
     var cantabili = indici.filter(function (x) { return x !== null; });
-    var L = cantabili.length || 1;
+    var pesi = cantabili.map(function (riga) { return pesoRiga(righe[riga]); });
+    var totalePesi = 0;
+    pesi.forEach(function (p) { totalePesi += p; });
+    if (!totalePesi) { pesi = cantabili.map(function () { return 1; }); totalePesi = cantabili.length || 1; }
+    // 1. assegno ogni riga a un fraseggio, in proporzione alle sillabe
+    var perFrase = cantabile.map(function () { return []; });
+    var accPeso = 0;
     cantabili.forEach(function (riga, pos) {
-      // posizione della riga sul tempo cantato, pesata sulla durata dei fraseggi
-      var t = (pos / L) * totale;
+      var t = (accPeso / totalePesi) * totale;
+      accPeso += pesi[pos];
       var acc = 0, s = 0;
       for (; s < cantabile.length - 1; s++) {
         var durataPezzo = cantabile[s].fine - cantabile[s].inizio;
         if (t <= acc + durataPezzo) break;
         acc += durataPezzo;
       }
+      perFrase[s].push({ riga: riga, peso: pesi[pos] });
+    });
+    // 2. dentro ogni fraseggio le righe si dividono il tempo in proporzione alle sillabe
+    perFrase.forEach(function (elenco, s) {
+      if (!elenco.length) return;
       var d = cantabile[s].fine - cantabile[s].inizio;
-      var dentro = d > 0 ? Math.min(0.92, Math.max(0, (t - acc) / d)) : 0;
-      tempi[riga] = Math.round((cantabile[s].inizio + d * dentro) * 100) / 100;
+      var somma = 0;
+      elenco.forEach(function (e) { somma += e.peso; });
+      var prima = 0;
+      elenco.forEach(function (e) {
+        var dentro = somma > 0 ? (prima / somma) * 0.92 : 0;
+        tempi[e.riga] = Math.round((cantabile[s].inizio + d * dentro) * 100) / 100;
+        prima += e.peso;
+      });
     });
     // due versi non possono entrare quasi insieme: almeno 0,45 secondi l'uno dall'altro
     var ultimo = -99;
