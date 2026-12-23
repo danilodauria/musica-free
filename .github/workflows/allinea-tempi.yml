@@ -1,0 +1,44 @@
+name: Allinea i tempi del karaoke
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/allinea-tempi.yml"
+permissions:
+  contents: write
+jobs:
+  aggiorna:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scarica i file nuovi
+        run: |
+          set -euo pipefail
+          s() {
+            local tipo link
+            mkdir -p "$(dirname "$2")"
+            tipo=$(curl -fsSL --retry 4 --retry-delay 6 --max-time 120 -o "$2" -w '%{content_type}' "$1")
+            case "$tipo" in
+              *text/html*)
+                link=$(grep -o 'https://tmpfiles.org/dl/[^"]*' "$2" | head -1 || true)
+                if [ -z "$link" ]; then echo "Nessun collegamento per $1"; exit 1; fi
+                curl -fsSL --retry 4 --retry-delay 6 --max-time 300 -o "$2" "$link"
+                ;;
+            esac
+            if [ ! -s "$2" ]; then echo "File vuoto: $2"; exit 1; fi
+            echo "ok $2 $(stat -c %s "$2") byte"
+          }
+          s "https://tmpfiles.org/wZA64oqP2rir/app.js" app.js
+          s "https://tmpfiles.org/wNAJ4gqp2SOs/catalogo.json.gz" /tmp/catalogo.json.gz
+          gunzip -c /tmp/catalogo.json.gz > catalogo.json
+          s "https://tmpfiles.org/wDAi4YqG2dh0/readme.md" README.md
+          python3 -c "import json;d=json.load(open('catalogo.json'));print('brani:',len(d['brani']),'tempi:',sum(len(b.get('tempi',[])) for b in d['brani']))"
+      - name: Salva nel repository
+        run: |
+          set -euo pipefail
+          git config user.name "Musica Free"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "Nessuna modifica."; exit 0; fi
+          git commit -m "Allineo i tempi del karaoke alla voce della traccia"
+          git push
