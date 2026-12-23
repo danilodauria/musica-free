@@ -1,0 +1,798 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Musica Free · Danilo D'Auria</title>
+<meta name="description" content="Musica Free di Danilo D'Auria: brani da ascoltare, scaricare e condividere gratis. Testi originali sotto licenza CC BY-NC-ND 4.0, musica realizzata con Suno AI, uso non commerciale.">
+<meta name="theme-color" content="#14232e">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Musica Free · Danilo D'Auria">
+<meta property="og:description" content="Brani da ascoltare, scaricare e condividere gratis. Testi originali CC BY-NC-ND 4.0, musica con Suno AI (uso non commerciale).">
+<meta property="og:url" content="https://danilodauria.github.io/musica-free/">
+<link rel="canonical" href="https://danilodauria.github.io/musica-free/">
+<link rel="icon" href="fenice.svg" type="image/svg+xml">
+<link rel="stylesheet" href="fonti/fonti.css">
+<style>
+  :root{
+    --notte:#14232e; --notte2:#1d3443; --brace:#b8400c; --fuoco:#e8702a; --oro:#f2b33d; --alba:#fde9b0;
+    --bg:#fbf6ee; --foglio:#ffffff; --ink:#1c2730; --ink2:#4f5c68; --linea:#e6dccb; --morbido:#fbeedd;
+    --verde:#2a7043; --verde-morbido:#e2f1e6;
+    --f-display:"Young Serif","Iowan Old Style",Georgia,serif;
+    --f-body:"Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif;
+    --f-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Consolas,monospace;
+    --r:14px;
+    --testo:1rem;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:var(--testo);line-height:1.6;-webkit-text-size-adjust:100%}
+  body.testo-grande{--testo:1.13rem}
+  body.testo-grandissimo{--testo:1.26rem}
+  h1,h2,h3{font-family:var(--f-display);font-weight:400;line-height:1.15;margin:0}
+  a{color:var(--brace);text-underline-offset:3px}
+  a:hover{color:var(--fuoco)}
+  :focus-visible{outline:3px solid var(--fuoco);outline-offset:2px}
+  .wrap{width:min(1120px,100% - 2.5rem);margin-inline:auto}
+  .salta{position:absolute;left:-9999px;top:0;background:var(--foglio);padding:12px 18px;z-index:100}
+  .salta:focus{left:12px;top:12px}
+
+  /* ---------- Banner legale fisso ---------- */
+  .legale{position:sticky;top:0;z-index:50;background:var(--notte);color:#eef3f6;border-bottom:3px solid var(--oro);font-size:.8rem;line-height:1.4}
+  .legale .wrap{display:flex;gap:8px 18px;align-items:flex-start;justify-content:space-between;padding:8px 0;flex-wrap:wrap}
+  .legale p{max-width:120ch}
+  .legale b{color:var(--alba)}
+  .legale .lic{font-family:var(--f-mono);font-size:.78rem;background:var(--oro);color:var(--notte);border-radius:6px;padding:3px 9px;white-space:nowrap;font-weight:700}
+  .legale p{margin:0}
+  .legale .dettagli{margin-top:6px;font-size:.8rem;color:#c3cfd7}
+  .legale .apri{background:none;border:0;color:var(--alba);font:inherit;text-decoration:underline;cursor:pointer;padding:0}
+
+  /* ---------- Testata ---------- */
+  .testa{background:linear-gradient(160deg,var(--notte) 0%,var(--notte2) 100%);color:#f6efe4;padding:44px 0 38px}
+  .testa .occhiello{font-family:var(--f-mono);font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:var(--oro);margin:0 0 12px}
+  .testa h1{font-size:clamp(1.9rem,4.4vw,3rem);max-width:24ch;color:#fff}
+  .testa .sommario{color:#d3dde4;max-width:60ch;margin:14px 0 0}
+  .azioni-testa{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+  .bottone{font:700 .95rem var(--f-body);border-radius:10px;padding:11px 18px;border:1px solid transparent;cursor:pointer;background:var(--fuoco);color:#fff;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
+  .bottone:hover{background:#d2601f;color:#fff}
+  .bottone.secondario{background:transparent;color:#fff;border-color:#4a6472}
+  .bottone.secondario:hover{border-color:var(--oro);color:var(--alba)}
+  .bottone.chiaro{background:var(--foglio);color:var(--brace);border-color:var(--linea)}
+  .bottone.chiaro:hover{background:var(--morbido);color:var(--brace)}
+  .bottone.minuto{font-size:.85rem;padding:8px 13px}
+  .bottone:disabled{opacity:.55;cursor:default}
+
+  /* ---------- Filtri ---------- */
+  .filtri{background:var(--foglio);border:1px solid var(--linea);border-radius:var(--r);padding:20px;display:grid;gap:16px;margin-top:-22px;position:relative;box-shadow:0 10px 30px -22px rgba(20,35,46,.5)}
+  .filtri .riga{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:14px}
+  .campo{display:grid;gap:6px}
+  .campo label{font-family:var(--f-mono);font-size:.76rem;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2)}
+  .campo input,.campo select{font:inherit;font-size:.95rem;padding:10px 12px;border:1px solid var(--linea);border-radius:9px;background:var(--bg);color:var(--ink);width:100%}
+  .filtri .conteggio{margin:0;font-size:.9rem;color:var(--ink2)}
+  .filtri .conteggio b{color:var(--ink)}
+
+  /* ---------- Barra selezione ---------- */
+  .selezione{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:22px 0 6px}
+  .selezione .nota{font-size:.88rem;color:var(--ink2);margin:0}
+  .selezione .spingi{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap}
+
+  /* ---------- Schede brano ---------- */
+  .brani{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:20px;padding:18px 0 8px;list-style:none;margin:0}
+  .brano{background:var(--foglio);border:1px solid var(--linea);border-radius:var(--r);padding:22px;display:grid;gap:12px;align-content:start}
+  .brano.scelto{border-color:var(--fuoco);box-shadow:0 0 0 3px color-mix(in srgb,var(--fuoco) 20%,transparent)}
+  .brano .cima{display:flex;gap:12px;align-items:flex-start}
+  .brano .cima .scelta{margin-top:4px;flex:0 0 auto}
+  .brano h2{font-size:1.3rem;flex:1}
+  .brano .numerino{font-family:var(--f-mono);font-size:.74rem;color:var(--ink2)}
+  .etichette{display:flex;flex-wrap:wrap;gap:6px}
+  .etichetta{font-family:var(--f-mono);font-size:.75rem;padding:3px 9px;border-radius:6px;border:1px solid var(--linea);color:var(--ink2)}
+  .etichetta.anno{background:var(--verde-morbido);color:var(--verde);border-color:transparent}
+  .etichetta.tipo{background:var(--morbido);color:var(--brace);border-color:transparent}
+  .crediti{font-size:.86rem;color:var(--ink2);margin:0}
+  audio{width:100%;height:40px}
+  .scarichi{display:flex;flex-wrap:wrap;gap:10px}
+  .scarichi a{font-size:.88rem;font-weight:700;text-decoration:none;border:1px solid var(--linea);border-radius:9px;padding:8px 12px;color:var(--brace);background:var(--bg)}
+  .scarichi a:hover{background:var(--morbido);color:var(--brace)}
+  details.testo{border-top:1px dashed var(--linea);padding-top:10px}
+  details.testo summary{cursor:pointer;font-weight:700;font-size:.92rem;color:var(--brace)}
+  details.testo pre{font-family:var(--f-body);font-size:.92rem;line-height:1.65;white-space:pre-wrap;margin:12px 0 0;color:var(--ink2);max-height:420px;overflow:auto}
+  .vuoto{background:var(--morbido);border-radius:var(--r);padding:18px;color:var(--ink2)}
+
+  /* ---------- Piede ---------- */
+  .piede{background:var(--notte);color:#c9d3da;margin-top:44px;padding:38px 0 30px;font-size:.9rem}
+  .piede h2{font-size:1.15rem;color:#fff;margin-bottom:10px}
+  .piede a{color:var(--alba)}
+  .piede .due{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:26px}
+  .piede .minuto{font-size:.82rem;color:#9fb0ba}
+  .piede .azioni-piede{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+
+  /* ---------- Area autore ---------- */
+  dialog{border:0;border-radius:16px;padding:0;width:min(680px,100% - 2rem);background:var(--foglio);color:var(--ink);box-shadow:0 30px 80px -30px rgba(0,0,0,.6)}
+  dialog::backdrop{background:rgba(20,35,46,.62)}
+  .modale{padding:24px;display:grid;gap:16px}
+  .modale .intesta{display:flex;justify-content:space-between;align-items:start;gap:12px}
+  .modale h2{font-size:1.4rem}
+  .modale .chiudi{background:none;border:0;font-size:1.6rem;line-height:1;cursor:pointer;color:var(--ink2);padding:2px 6px}
+  .modale .aiuto{font-size:.86rem;color:var(--ink2);margin:0}
+  .modale .box{background:var(--bg);border:1px solid var(--linea);border-radius:12px;padding:16px;display:grid;gap:12px}
+  .modale .due-col{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media (max-width:560px){.modale .due-col{grid-template-columns:1fr}}
+  .modale textarea{font:inherit;font-size:.92rem;padding:10px 12px;border:1px solid var(--linea);border-radius:9px;background:var(--foglio);color:var(--ink);width:100%;min-height:110px;resize:vertical}
+  .modale input[type="file"]{font:inherit;font-size:.88rem;width:100%}
+  .avanzamento{height:10px;background:var(--linea);border-radius:99px;overflow:hidden}
+  .avanzamento span{display:block;height:100%;width:0;background:var(--fuoco);transition:width .25s}
+  .registro{font-family:var(--f-mono);font-size:.78rem;background:var(--notte);color:#dfe8ee;border-radius:10px;padding:12px;max-height:160px;overflow:auto;white-space:pre-wrap;margin:0}
+  .stato-token{font-size:.85rem;margin:0;color:var(--ink2)}
+  .stato-token.ok{color:var(--verde)}
+  .stato-token.errore{color:#b42318}
+
+  @media (max-width:640px){
+    .legale{position:static}
+    .legale .wrap{padding:12px 0}
+    .testa{padding:32px 0 34px}
+    .filtri{margin-top:0;border-radius:0;border-inline:0}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<a class="salta" href="#catalogo">Salta al catalogo dei brani</a>
+
+<div class="legale" role="region" aria-label="Crediti legali e condizioni di download">
+  <div class="wrap">
+    <div>
+      <p><b>Crediti legali e condizioni di download gratuito.</b> Testi originali scritti e ideati da Danilo D'Auria. Musica e arrangiamento con strumenti di Intelligenza Artificiale (Suno AI — piano gratuito, uso non commerciale). I testi sono sotto licenza <b>CC BY-NC-ND 4.0</b>: download e condivisione gratuita citando l'autore, vietato l'uso commerciale e la modifica del testo senza autorizzazione scritta.</p>
+    </div>
+    <span class="lic">CC BY-NC-ND 4.0</span>
+  </div>
+</div>
+
+<header class="testa">
+  <div class="wrap">
+    <p class="occhiello">Musica Free · Danilo D'Auria</p>
+    <h1>Musica da ascoltare, scaricare e condividere.</h1>
+    <p class="sommario">Le mie canzoni, gratis e senza pubblicità. Ogni brano ha il testo ufficiale, l'MP3 e il PDF: scegli quello che ti serve e portalo con te. La musica nasce dai miei testi e da un arrangiamento fatto con l'Intelligenza Artificiale, in uso non commerciale.</p>
+    <div class="azioni-testa">
+      <a class="bottone secondario" href="https://danilodauria.github.io/">Torna al sito principale</a>
+      <button type="button" class="bottone secondario" id="btn-testo" aria-pressed="false">A+ Testo più grande</button>
+      <button type="button" class="bottone" id="btn-autore">Area autore · carica un brano</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap" id="catalogo">
+  <section class="filtri" aria-labelledby="titolo-filtri">
+    <h2 id="titolo-filtri" style="font-size:1.1rem">Cerca fra i brani</h2>
+    <div class="riga">
+      <div class="campo">
+        <label for="f-anno">Anno</label>
+        <select id="f-anno"><option value="">Tutti gli anni</option></select>
+      </div>
+      <div class="campo">
+        <label for="f-tipo">Tipologia</label>
+        <select id="f-tipo"><option value="">Tutte le tipologie</option></select>
+      </div>
+      <div class="campo">
+        <label for="f-testo">Parola chiave</label>
+        <input id="f-testo" type="search" placeholder="Titolo o parola del testo" autocomplete="off">
+      </div>
+    </div>
+    <p class="conteggio" id="conteggio" aria-live="polite">Carico il catalogo…</p>
+  </section>
+
+  <div class="selezione">
+    <label><input type="checkbox" id="sel-tutti"> <span>Seleziona tutti i brani in vista</span></label>
+    <p class="nota" id="nota-scelta">0 brani scelti</p>
+    <div class="spingi">
+      <button type="button" class="bottone chiaro minuto" id="scarica-scelta" disabled>Scarica i brani scelti (ZIP)</button>
+      <button type="button" class="bottone minuto" id="scarica-tutto">Scarica tutto (ZIP)</button>
+    </div>
+  </div>
+  <p class="nota" id="stato-zip" role="status" aria-live="polite" style="font-size:.88rem;color:var(--ink2);margin:0 0 6px"></p>
+
+  <ul class="brani" id="elenco"></ul>
+  <p class="vuoto" id="vuoto" hidden>Nessun brano corrisponde alla ricerca. Togli un filtro o cambia parola chiave.</p>
+  <noscript><p class="vuoto">Per vedere i brani serve JavaScript. Puoi comunque aprire il file <a href="catalogo.json">catalogo.json</a> e scaricare gli MP3 dalla cartella <a href="archivio/2026/">archivio</a>.</p></noscript>
+</main>
+
+<footer class="piede">
+  <div class="wrap due">
+    <div>
+      <h2>Crediti e licenza</h2>
+      <p><b>Testi originali scritti e ideati da Danilo D'Auria.</b> Musica e arrangiamento realizzati con il supporto di strumenti di Intelligenza Artificiale (Suno AI — piano gratuito, uso non commerciale).</p>
+      <p>I testi di quest'opera — in deroga alla licenza generale del sito — sono distribuiti sotto licenza <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.it" target="_blank" rel="noopener">Creative Commons Attribuzione - Non commerciale - Non opere derivate 4.0 Internazionale (CC BY-NC-ND 4.0)</a>.</p>
+      <p>È consentito il download e la condivisione gratuita citando l'autore. Vietato qualsiasi uso commerciale o modifica del testo senza autorizzazione scritta.</p>
+    </div>
+    <div>
+      <h2>Il progetto</h2>
+      <p>Musica Free è parte di <a href="https://danilodauria.github.io/" target="_blank" rel="noopener">Tecnologia Gentile</a>: strumenti semplici, gratuiti e senza tracciamento. Il sito è statico, su GitHub Pages, e il catalogo è un file JSON leggibile da tutti.</p>
+      <div class="azioni-piede">
+        <a class="bottone chiaro minuto" href="catalogo.json">Catalogo JSON</a>
+        <a class="bottone chiaro minuto" href="https://github.com/danilodauria/musica-free" target="_blank" rel="noopener">Repository su GitHub</a>
+        <button type="button" class="bottone minuto" id="btn-autore-2">Area autore</button>
+      </div>
+      <p class="minuto">Caratteri: Young Serif, Atkinson Hyperlegible e JetBrains Mono, sotto SIL Open Font License 1.1.</p>
+    </div>
+  </div>
+</footer>
+
+<!-- ===================== Area autore ===================== -->
+<dialog id="area-autore" aria-labelledby="titolo-autore">
+  <div class="modale">
+    <div class="intesta">
+      <div>
+        <h2 id="titolo-autore">Studio autore</h2>
+        <p class="aiuto">Carica un nuovo MP3 e il PDF del testo. I file vanno su GitHub nel repository <code>musica-free</code> e il catalogo si aggiorna da solo.</p>
+      </div>
+      <button type="button" class="chiudi" id="chiudi-autore" aria-label="Chiudi">×</button>
+    </div>
+
+    <div class="box">
+      <div class="campo">
+        <label for="token">GitHub Personal Access Token (solo permesso Contents: Read and write su musica-free)</label>
+        <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…">
+      </div>
+      <label style="display:flex;gap:8px;align-items:center;font-size:.9rem"><input type="checkbox" id="ricorda"> Ricorda su questo PC</label>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button type="button" class="bottone minuto" id="salva-token">Salva token</button>
+        <button type="button" class="bottone chiaro minuto" id="esci-token">Esci e cancella token</button>
+      </div>
+      <p class="stato-token" id="stato-token">Nessun token salvato. Il token resta solo in questo browser e non passa da nessun server.</p>
+    </div>
+
+    <form class="box" id="modulo" novalidate>
+      <div class="campo">
+        <label for="a-titolo">Titolo del brano</label>
+        <input id="a-titolo" type="text" required placeholder="Esempio: Nuova canzone">
+      </div>
+      <div class="due-col">
+        <div class="campo">
+          <label for="a-anno">Anno</label>
+          <input id="a-anno" type="number" min="2000" max="2100" step="1">
+        </div>
+        <div class="campo">
+          <label for="a-tipo">Tipologia / cartella</label>
+          <select id="a-tipo"></select>
+        </div>
+      </div>
+      <div class="campo">
+        <label for="a-nuova-tipo">Oppure crea una nuova tipologia</label>
+        <input id="a-nuova-tipo" type="text" placeholder="Esempio: Poesie in musica">
+      </div>
+      <div class="campo">
+        <label for="a-mp3">File MP3</label>
+        <input id="a-mp3" type="file" accept=".mp3,audio/mpeg">
+      </div>
+      <div class="campo">
+        <label for="a-pdf">File PDF del testo ufficiale</label>
+        <input id="a-pdf" type="file" accept=".pdf,application/pdf">
+      </div>
+      <div class="campo">
+        <label for="a-testo">Testo del brano (facoltativo, ma consigliato)</label>
+        <textarea id="a-testo" placeholder="Incolla qui il testo: comparirà nella scheda del brano."></textarea>
+      </div>
+      <div class="avanzamento" aria-hidden="true"><span id="barra"></span></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button type="submit" class="bottone minuto" id="pubblica">Pubblica il brano su GitHub</button>
+      </div>
+      <p class="aiuto">Dopo il caricamento, GitHub Pages impiega circa 30–60 secondi per mostrare il brano online. I nomi dei file vengono creati in automatico dal titolo.</p>
+      <pre class="registro" id="registro" aria-live="polite">Pronto.</pre>
+    </form>
+  </div>
+</dialog>
+
+<script>
+(function(){
+  "use strict";
+
+  var REPO = "danilodauria/musica-free";
+  var RAMO = "main";
+  var CHIAVE_TOKEN = "musica-free-token";
+  var CHIAVE_TOKEN_SESSIONE = "musica-free-token-sessione";
+
+  /* ---------- utilità ---------- */
+  function slug(s){
+    var mappa = {"à":"a","á":"a","â":"a","ä":"a","è":"e","é":"e","ê":"e","ë":"e","ì":"i","í":"i","î":"i","ï":"i","ò":"o","ó":"o","ô":"o","ö":"o","ù":"u","ú":"u","û":"u","ü":"u","ç":"c","ñ":"n","'":"","’":"","“":"","”":"","«":"","»":""};
+    var out = s.toLowerCase().replace(/[àáâäèéêëìíîïòóôöùúûüçñ'’“”«»]/g, function(c){ return mappa[c] !== undefined ? mappa[c] : c; });
+    return out.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  }
+  function nomeFile(s){
+    var mappa = {"à":"a","á":"a","â":"a","ä":"a","è":"e","é":"e","ê":"e","ë":"e","ì":"i","í":"i","î":"i","ï":"i","ò":"o","ó":"o","ô":"o","ö":"o","ù":"u","ú":"u","û":"u","ü":"u","ç":"c","ñ":"n"};
+    var out = s.replace(/[àáâäèéêëìíîïòóôöùúûüçñ]/gi, function(c){ var k=c.toLowerCase(); return mappa[k]||k; });
+    out = out.replace(/['’]/g, "");
+    return out.trim().replace(/[^A-Za-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+  }
+  function b64utf8(str){
+    var bytes = new TextEncoder().encode(str), bin = "", passo = 0x8000;
+    for (var i = 0; i < bytes.length; i += passo){
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + passo));
+    }
+    return btoa(bin);
+  }
+  function daB64utf8(b64){
+    var bin = atob(b64.replace(/\s/g, "")), bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder("utf-8").decode(bytes);
+  }
+  function leggiFileB64(file){
+    return new Promise(function(ok, ko){
+      var r = new FileReader();
+      r.onload = function(){ ok(String(r.result).split(",")[1] || ""); };
+      r.onerror = function(){ ko(new Error("Lettura del file non riuscita: " + file.name)); };
+      r.readAsDataURL(file);
+    });
+  }
+  function el(tag, classe, testo){
+    var e = document.createElement(tag);
+    if (classe) e.className = classe;
+    if (testo !== undefined) e.textContent = testo;
+    return e;
+  }
+
+  /* ---------- dati ---------- */
+  var catalogo = { brani: [] };
+  var scelti = new Set();
+
+  var elenco = document.getElementById("elenco");
+  var fAnno = document.getElementById("f-anno");
+  var fTipo = document.getElementById("f-tipo");
+  var fTesto = document.getElementById("f-testo");
+  var conteggio = document.getElementById("conteggio");
+  var vuoto = document.getElementById("vuoto");
+  var selTutti = document.getElementById("sel-tutti");
+  var notaScelta = document.getElementById("nota-scelta");
+  var btnScelta = document.getElementById("scarica-scelta");
+  var statoZip = document.getElementById("stato-zip");
+
+  function visibili(){
+    var anno = fAnno.value, tipo = fTipo.value, q = fTesto.value.trim().toLowerCase();
+    return catalogo.brani.filter(function(b){
+      if (anno && String(b.anno) !== anno) return false;
+      if (tipo && b.tipologia !== tipo) return false;
+      if (q){
+        var testo = (b.titolo + " " + (b.testo || "") + " " + b.tipologia).toLowerCase();
+        if (testo.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+  }
+
+  function scheda(b, numero){
+    var li = el("li", "brano");
+    li.id = "brano-" + b.id;
+
+    var cima = el("div", "cima");
+    var scelta = document.createElement("input");
+    scelta.type = "checkbox";
+    scelta.className = "scelta";
+    scelta.checked = scelti.has(b.id);
+    scelta.setAttribute("aria-label", "Scegli " + b.titolo + " per il download multiplo");
+    scelta.addEventListener("change", function(){
+      if (scelta.checked) scelti.add(b.id); else scelti.delete(b.id);
+      li.classList.toggle("scelto", scelta.checked);
+      aggiornaScelta();
+    });
+    scelta.classList.add("scelta");
+    cima.appendChild(scelta);
+    cima.appendChild(el("h2", null, b.titolo));
+    li.appendChild(cima);
+    li.appendChild(el("p", "numerino", "Brano " + (numero < 10 ? "0" + numero : numero)));
+
+    var et = el("div", "etichette");
+    et.appendChild(el("span", "etichetta anno", b.anno));
+    et.appendChild(el("span", "etichetta tipo", b.tipologia));
+    li.appendChild(et);
+
+    li.appendChild(el("p", "crediti", "Testo: Danilo D'Auria · Musica: Suno AI (uso non commerciale)"));
+
+    var audio = document.createElement("audio");
+    audio.controls = true;
+    audio.preload = "none";
+    audio.src = b.file_mp3;
+    audio.setAttribute("aria-label", "Ascolta " + b.titolo);
+    li.appendChild(audio);
+
+    var scarichi = el("div", "scarichi");
+    var a1 = document.createElement("a");
+    a1.href = b.file_mp3; a1.download = ""; a1.textContent = "Scarica MP3 gratis";
+    var a2 = document.createElement("a");
+    a2.href = b.file_pdf; a2.download = ""; a2.textContent = "Scarica il testo PDF";
+    scarichi.appendChild(a1); scarichi.appendChild(a2);
+    li.appendChild(scarichi);
+
+    var det = document.createElement("details");
+    det.className = "testo";
+    var sum = document.createElement("summary");
+    sum.textContent = "Leggi il testo ufficiale";
+    det.appendChild(sum);
+    det.appendChild(el("pre", null, b.testo || "Testo non ancora inserito nel catalogo."));
+    li.appendChild(det);
+
+    return li;
+  }
+
+  function disegna(){
+    var lista = visibili();
+    elenco.textContent = "";
+    lista.forEach(function(b, i){ elenco.appendChild(scheda(b, i + 1)); });
+    vuoto.hidden = lista.length !== 0;
+    conteggio.textContent = "";
+    conteggio.appendChild(el("b", null, String(lista.length)));
+    conteggio.appendChild(document.createTextNode(
+      lista.length === 1 ? " brano in vista su " + catalogo.brani.length + " in totale." : " brani in vista su " + catalogo.brani.length + " in totale."
+    ));
+    selTutti.checked = lista.length > 0 && lista.every(function(b){ return scelti.has(b.id); });
+    aggiornaScelta();
+  }
+
+  function aggiornaScelta(){
+    var n = scelti.size;
+    notaScelta.textContent = n === 1 ? "1 brano scelto" : n + " brani scelti";
+    btnScelta.disabled = n === 0;
+  }
+
+  function riempiFiltri(){
+    var anni = [], tipi = [];
+    catalogo.brani.forEach(function(b){
+      if (anni.indexOf(String(b.anno)) === -1) anni.push(String(b.anno));
+      if (tipi.indexOf(b.tipologia) === -1) tipi.push(b.tipologia);
+    });
+    anni.sort(); tipi.sort(function(a, b){ return a.localeCompare(b, "it"); });
+    anni.forEach(function(a){ var o = document.createElement("option"); o.value = a; o.textContent = a; fAnno.appendChild(o); });
+    tipi.forEach(function(t){ var o = document.createElement("option"); o.value = t; o.textContent = t; fTipo.appendChild(o); });
+  }
+
+  /* ---------- player: un brano alla volta ---------- */
+  document.addEventListener("play", function(ev){
+    if (ev.target.tagName !== "AUDIO") return;
+    var tutti = document.querySelectorAll("audio");
+    for (var i = 0; i < tutti.length; i++) if (tutti[i] !== ev.target) tutti[i].pause();
+  }, true);
+
+  /* ---------- ZIP lato client ---------- */
+  var jszipPronto = null;
+  function caricaJSZip(){
+    if (window.JSZip) return Promise.resolve(window.JSZip);
+    if (jszipPronto) return jszipPronto;
+    jszipPronto = new Promise(function(ok, ko){
+      var s = document.createElement("script");
+      s.src = "https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js";
+      s.onload = function(){ ok(window.JSZip); };
+      s.onerror = function(){ ko(new Error("Libreria ZIP non disponibile")); };
+      document.head.appendChild(s);
+    });
+    return jszipPronto;
+  }
+
+  function scaricaDiretto(url, nome){
+    var a = document.createElement("a");
+    a.href = url; a.download = nome || "";
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+
+  function preparaBrani(lista){
+    return catalogo.brani.filter(function(b){ return lista.indexOf(b.id) !== -1; });
+  }
+
+  function scaricaZip(lista, etichetta){
+    if (!lista.length){ statoZip.textContent = "Non hai scelto nessun brano."; return; }
+    statoZip.textContent = "Preparo " + etichetta + " (" + lista.length + " brani)…";
+    caricaJSZip().then(function(JSZip){
+      var zip = new JSZip();
+      var cartella = zip.folder("Musica Free - Danilo D'Auria");
+      var testi = cartella.folder("Testi PDF");
+      var n = 0;
+      var lavori = [];
+      lista.forEach(function(b, i){
+        n++;
+        var prefisso = (i + 1 < 10 ? "0" : "") + (i + 1) + " - " + b.titolo;
+        lavori.push(
+          fetch(b.file_mp3).then(function(r){
+            if (!r.ok) throw new Error("MP3 non trovato: " + b.titolo);
+            return r.blob();
+          }).then(function(blob){ cartella.file(prefisso + ".mp3", blob); })
+        );
+        lavori.push(
+          fetch(b.file_pdf).then(function(r){
+            if (!r.ok) throw new Error("PDF non trovato: " + b.titolo);
+            return r.blob();
+          }).then(function(blob){ testi.file(prefisso + " - Testo Ufficiale.pdf", blob); })
+        );
+      });
+      return Promise.all(lavori).then(function(){
+        cartella.file("LEGGIMI.txt",
+          "Musica Free - Danilo D'Auria\r\n" +
+          "Testi originali di Danilo D'Auria. Musica e arrangiamento con Suno AI (piano gratuito, uso non commerciale).\r\n" +
+          "Licenza dei testi: CC BY-NC-ND 4.0 - download e condivisione gratuita citando l'autore; vietato l'uso commerciale e la modifica del testo senza autorizzazione scritta.\r\n" +
+          "https://danilodauria.github.io/musica-free/\r\n");
+        return zip.generateAsync({type: "blob"}, function(m){ statoZip.textContent = "Preparo " + etichetta + "… " + Math.round(m.percent) + "%"; });
+      });
+    }).then(function(blob){
+      var nome = "Musica_Free_" + etichetta.replace(/[^A-Za-z0-9]+/g, "_") + ".zip";
+      scaricaDiretto(URL.createObjectURL(blob), nome);
+      setTimeout(function(){ URL.revokeObjectURL(blob); }, 60000);
+      statoZip.textContent = "Pronto: " + lista.length + " brani con i testi PDF.";
+    }).catch(function(err){
+      /* se il browser non permette lo ZIP, scarico i file uno alla volta */
+      statoZip.textContent = "ZIP non riuscito (" + err.message + "). Scarico i file uno alla volta.";
+      lista.forEach(function(b, i){
+        setTimeout(function(){
+          scaricaDiretto(b.file_mp3);
+          scaricaDiretto(b.file_pdf);
+        }, i * 900);
+      });
+    });
+  }
+
+  document.getElementById("scarica-scelta").addEventListener("click", function(){
+    scaricaZip(preparaBrani(Array.from(scelti)), "Scelta");
+  });
+  document.getElementById("scarica-tutto").addEventListener("click", function(){
+    var lista = visibili().map(function(b){ return b.id; });
+    scaricaZip(preparaBrani(lista), "Tutto");
+  });
+
+  selTutti.addEventListener("change", function(){
+    var lista = visibili();
+    lista.forEach(function(b){
+      if (selTutti.checked) scelti.add(b.id); else scelti.delete(b.id);
+    });
+    disegna();
+  });
+  [fAnno, fTipo].forEach(function(s){ s.addEventListener("change", disegna); });
+  fTesto.addEventListener("input", disegna);
+
+  /* ---------- testo più grande ---------- */
+  var btnTesto = document.getElementById("btn-testo");
+  var passi = ["", "testo-grande", "testo-grandissimo"];
+  var passo = 0;
+  try { passo = parseInt(localStorage.getItem("musica-free-testo") || "0", 10) || 0; } catch (e) { passo = 0; }
+  function applicaTesto(){
+    document.body.classList.remove("testo-grande", "testo-grandissimo");
+    if (passi[passo]) document.body.classList.add(passi[passo]);
+    btnTesto.setAttribute("aria-pressed", passo > 0 ? "true" : "false");
+    btnTesto.textContent = passo === 0 ? "A+ Testo più grande" : (passo === 1 ? "A+ Ancora più grande" : "A Ripristina il testo");
+    try { localStorage.setItem("musica-free-testo", String(passo)); } catch (e) {}
+  }
+  btnTesto.addEventListener("click", function(){
+    passo = (passo + 1) % passi.length;
+    applicaTesto();
+  });
+  applicaTesto();
+
+  /* ---------- area autore ---------- */
+  var modale = document.getElementById("area-autore");
+  var campoToken = document.getElementById("token");
+  var ricorda = document.getElementById("ricorda");
+  var statoToken = document.getElementById("stato-token");
+  var registro = document.getElementById("registro");
+  var barra = document.getElementById("barra");
+  var modulo = document.getElementById("modulo");
+  var aTipo = document.getElementById("a-tipo");
+  var aAnno = document.getElementById("a-anno");
+
+  function leggiToken(){
+    try { return localStorage.getItem(CHIAVE_TOKEN) || sessionStorage.getItem(CHIAVE_TOKEN_SESSIONE) || ""; }
+    catch (e) { return ""; }
+  }
+  function scriviToken(t, resta){
+    try {
+      localStorage.removeItem(CHIAVE_TOKEN);
+      sessionStorage.removeItem(CHIAVE_TOKEN_SESSIONE);
+      if (resta) localStorage.setItem(CHIAVE_TOKEN, t); else sessionStorage.setItem(CHIAVE_TOKEN_SESSIONE, t);
+    } catch (e) {}
+  }
+  function aggiornaStatoToken(){
+    var t = leggiToken();
+    if (t){
+      statoToken.textContent = "Token presente in questo browser (termina con …" + t.slice(-4) + ").";
+      statoToken.className = "stato-token ok";
+      campoToken.value = "";
+      campoToken.placeholder = "Token già salvato: scrivine uno nuovo solo per cambiarlo";
+    } else {
+      statoToken.textContent = "Nessun token salvato. Il token resta solo in questo browser e non passa da nessun server.";
+      statoToken.className = "stato-token";
+    }
+  }
+  document.getElementById("salva-token").addEventListener("click", function(){
+    var t = campoToken.value.trim();
+    if (!t){ statoToken.textContent = "Incolla prima il token."; statoToken.className = "stato-token errore"; return; }
+    scriviToken(t, ricorda.checked);
+    aggiornaStatoToken();
+  });
+  document.getElementById("esci-token").addEventListener("click", function(){
+    try { localStorage.removeItem(CHIAVE_TOKEN); sessionStorage.removeItem(CHIAVE_TOKEN_SESSIONE); } catch (e) {}
+    aggiornaStatoToken();
+    scriviLog("Token cancellato da questo browser.");
+  });
+  aggiornaStatoToken();
+
+  function scriviLog(msg){
+    registro.textContent += "\n" + msg;
+    registro.scrollTop = registro.scrollHeight;
+  }
+  function statoBarra(p){
+    barra.style.width = Math.max(0, Math.min(100, p)) + "%";
+  }
+
+  var btnAutore = document.getElementById("btn-autore");
+  var btnAutore2 = document.getElementById("btn-autore-2");
+  function apriAutore(){
+    if (catalogo.brani.length && !aTipo.options.length){
+      var tipi = [];
+      catalogo.brani.forEach(function(b){ if (tipi.indexOf(b.tipologia) === -1) tipi.push(b.tipologia); });
+      tipi.sort().forEach(function(t){ var o = document.createElement("option"); o.value = t; o.textContent = t; aTipo.appendChild(o); });
+    }
+    if (!aAnno.value) aAnno.value = String(new Date().getFullYear());
+    if (typeof modale.showModal === "function") modale.showModal(); else modale.setAttribute("open", "");
+    campoToken.focus();
+  }
+  btnAutore.addEventListener("click", apriAutore);
+  btnAutore2.addEventListener("click", apriAutore);
+  document.getElementById("chiudi-autore").addEventListener("click", function(){ modale.close(); });
+
+  function intestazioni(token){
+    return {
+      "Authorization": "Bearer " + token,
+      "Accept": "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28",
+      "Content-Type": "application/json"
+    };
+  }
+
+  async function leggiFileGithub(percorso, token){
+    var r = await fetch("https://api.github.com/repos/" + REPO + "/contents/" + percorso + "?ref=" + RAMO, { headers: intestazioni(token) });
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error("Lettura di " + percorso + " non riuscita (" + r.status + ")");
+    return r.json();
+  }
+
+  async function scriviFileGithub(percorso, contenutoB64, messaggio, token){
+    var esistente = null;
+    try { esistente = await leggiFileGithub(percorso, token); } catch (e) { esistente = null; }
+    var corpo = { message: messaggio, content: contenutoB64, branch: RAMO };
+    if (esistente && esistente.sha) corpo.sha = esistente.sha;
+    var r = await fetch("https://api.github.com/repos/" + REPO + "/contents/" + percorso, {
+      method: "PUT", headers: intestazioni(token), body: JSON.stringify(corpo)
+    });
+    if (!r.ok){
+      var testo = "";
+      try { testo = (await r.json()).message || ""; } catch (e) {}
+      throw new Error("Caricamento di " + percorso + " non riuscito (" + r.status + " " + testo + ")");
+    }
+    return true;
+  }
+
+  modulo.addEventListener("submit", async function(ev){
+    ev.preventDefault();
+    var token = leggiToken() || campoToken.value.trim();
+    if (!token){ scriviLog("Manca il token: incollalo nel primo riquadro e premi «Salva token»."); campoToken.focus(); return; }
+    if (!leggiToken()) scriviToken(token, ricorda.checked);
+    aggiornaStatoToken();
+
+    var titolo = document.getElementById("a-titolo").value.trim();
+    var anno = (document.getElementById("a-anno").value || String(new Date().getFullYear())).trim();
+    var tipoNuovo = document.getElementById("a-nuova-tipo").value.trim();
+    var tipologia = tipoNuovo || aTipo.value;
+    var mp3 = document.getElementById("a-mp3").files[0];
+    var pdf = document.getElementById("a-pdf").files[0];
+    var testo = document.getElementById("a-testo").value.trim();
+    var pubblica = document.getElementById("pubblica");
+
+    if (!titolo){ scriviLog("Scrivi il titolo del brano."); return; }
+    if (!tipologia){ scriviLog("Scegli una tipologia o scrivine una nuova."); return; }
+    if (!/^\d{4}$/.test(anno)){ scriviLog("L'anno deve avere quattro cifre, per esempio 2026."); return; }
+    if (!mp3){ scriviLog("Scegli il file MP3."); return; }
+    if (!pdf){ scriviLog("Scegli il PDF del testo."); return; }
+    if (!/\.mp3$/i.test(mp3.name)){ scriviLog("Il primo file deve essere un MP3."); return; }
+    if (!/\.pdf$/i.test(pdf.name)){ scriviLog("Il secondo file deve essere un PDF."); return; }
+
+    pubblica.disabled = true;
+    statoBarra(2);
+    scriviLog("Preparo il caricamento di «" + titolo + "»…");
+
+    try {
+      var cartella = slug(tipologia);
+      var base = nomeFile(titolo);
+
+      /* numero progressivo per l'anno indicato */
+      var attuale = await leggiFileGithub("catalogo.json", token);
+      var dati = { brani: [] };
+      if (attuale && attuale.content){
+        try { dati = JSON.parse(daB64utf8(attuale.content)); } catch (e) { dati = { brani: [] }; }
+      }
+      if (!Array.isArray(dati.brani)) dati.brani = [];
+      var massimo = 0;
+      dati.brani.forEach(function(b){
+        if (String(b.anno) !== anno) return;
+        var m = String(b.file_mp3 || "").match(/(\d{2,3})_[^/]+$/);
+        if (m) massimo = Math.max(massimo, parseInt(m[1], 10));
+      });
+      var numero = String(massimo + 1);
+      numero = (numero.length < 2 ? "0" : "") + numero;
+      var nomeBase = numero + "_" + base;
+
+      statoBarra(8);
+      scriviLog("Leggo i file…");
+      var b64mp3 = await leggiFileB64(mp3);
+      statoBarra(30);
+      var b64pdf = await leggiFileB64(pdf);
+      statoBarra(45);
+
+      var percorsoMp3 = "archivio/" + anno + "/" + cartella + "/mp3/" + nomeBase + ".mp3";
+      var percorsoPdf = "archivio/" + anno + "/" + cartella + "/pdf/" + nomeBase + "_Testo_Ufficiale.pdf";
+
+      scriviLog("Carico l'MP3 (" + Math.round(mp3.size / 1048576 * 10) / 10 + " MB)…");
+      await scriviFileGithub(percorsoMp3, b64mp3, "Aggiungo il brano " + titolo + " (MP3)", token);
+      statoBarra(68);
+
+      scriviLog("Carico il PDF del testo…");
+      await scriviFileGithub(percorsoPdf, b64pdf, "Aggiungo il brano " + titolo + " (testo PDF)", token);
+      statoBarra(82);
+
+      var nuovo = {
+        id: slug(titolo) + "-" + numero,
+        titolo: titolo,
+        anno: anno,
+        tipologia: tipologia,
+        cartella_tipologia: cartella,
+        file_mp3: percorsoMp3,
+        file_pdf: percorsoPdf,
+        testo: testo
+      };
+      dati.brani.unshift(nuovo);
+      dati.autore = dati.autore || "Danilo D'Auria";
+      dati.licenza = dati.licenza || "CC BY-NC-ND 4.0";
+      dati.strumento_ai = dati.strumento_ai || "Suno AI (piano gratuito, uso non commerciale)";
+
+      scriviLog("Aggiorno il catalogo…");
+      await scriviFileGithub("catalogo.json", b64utf8(JSON.stringify(dati, null, 2) + "\n"), "Aggiungo " + titolo + " al catalogo", token);
+      statoBarra(100);
+
+      scriviLog("Fatto. Il brano è su GitHub: tra 30–60 secondi comparirà anche in questa pagina.");
+      catalogo = dati;
+      riempiFiltriSeServe(dati);
+      disegna();
+      modulo.reset();
+      document.getElementById("a-anno").value = anno;
+    } catch (err){
+      statoBarra(0);
+      scriviLog("Errore: " + err.message);
+      if (String(err.message).indexOf("401") !== -1 || String(err.message).indexOf("403") !== -1){
+        scriviLog("Controlla che il token sia valido e abbia il permesso Contents: Read and write su musica-free.");
+      }
+    } finally {
+      pubblica.disabled = false;
+    }
+  });
+
+  function riempiFiltriSeServe(dati){
+    var anni = [], tipi = [];
+    dati.brani.forEach(function(b){
+      if (anni.indexOf(String(b.anno)) === -1) anni.push(String(b.anno));
+      if (tipi.indexOf(b.tipologia) === -1) tipi.push(b.tipologia);
+    });
+    anni.sort().forEach(function(a){
+      if (!fAnno.querySelector('option[value="' + a + '"]')){ var o = document.createElement("option"); o.value = a; o.textContent = a; fAnno.appendChild(o); }
+    });
+    tipi.sort(function(a, b){ return a.localeCompare(b, "it"); }).forEach(function(t){
+      if (!fTipo.querySelector('option[value="' + CSS.escape(t) + '"]')){ var o = document.createElement("option"); o.value = t; o.textContent = t; fTipo.appendChild(o); }
+      if (!aTipo.querySelector('option[value="' + CSS.escape(t) + '"]')){ var o2 = document.createElement("option"); o2.value = t; o2.textContent = t; aTipo.appendChild(o2); }
+    });
+  }
+
+  /* ---------- avvio ---------- */
+  fetch("catalogo.json", { cache: "no-store" })
+    .then(function(r){ if (!r.ok) throw new Error("Catalogo non trovato"); return r.json(); })
+    .then(function(dati){
+      catalogo = dati;
+      catalogo.brani = Array.isArray(dati.brani) ? dati.brani : [];
+      riempiFiltri();
+      disegna();
+    })
+    .catch(function(err){
+      conteggio.textContent = "Non riesco a leggere il catalogo (" + err.message + ").";
+      vuoto.hidden = false;
+    });
+})();
+</script>
+</html>
