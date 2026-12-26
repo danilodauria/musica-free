@@ -1,0 +1,31 @@
+name: tmp-upload-new-songs
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: download files
+        run: |
+          set -e
+          mkdir -p archivio/2026/impegno-civile-e-umanita/mp3 archivio/2026/impegno-civile-e-umanita/pdf archivio/2026/dediche-e-famiglia/mp3 archivio/2026/dediche-e-famiglia/pdf
+          curl -sL -o catalogo.json "https://tmpfiles.org/dl/1798310745.ebc2d28a027f8261/whAmNMRKqhJG/catalogo.json"
+          curl -sL -o archivio/2026/impegno-civile-e-umanita/mp3/09_Custodi_non_padroni.mp3 "https://tmpfiles.org/dl/1798310719.83d6916b2a4b689e/wLATNDRLhaqi/09_custodi_non_padroni.mp3"
+          curl -sL -o archivio/2026/impegno-civile-e-umanita/mp3/10_Non_di_questo_mondo.mp3 "https://tmpfiles.org/dl/1798310719.522c216b4218177d/wAAzNzRlhGxc/10_non_di_questo_mondo.mp3"
+          curl -sL -o archivio/2026/impegno-civile-e-umanita/mp3/11_Sale_sulle_labbra.mp3 "https://tmpfiles.org/dl/1798310720.5ce4a195f4aaabdb/wwAUNJRKkhAo/11_sale_sulle_labbra.mp3"
+          curl -sL -o archivio/2026/dediche-e-famiglia/mp3/12_Voi_siete_casa.mp3 "https://tmpfiles.org/dl/1798310720.84627de7b9233636/woA5N3Rwk161/12_voi_siete_casa.mp3"
+          curl -sL -o archivio/2026/impegno-civile-e-umanita/pdf/09_Custodi_non_padroni_Testo_Ufficiale.pdf "https://tmpfiles.org/dl/1798310720.f7181b287054393b/wEAwNERSkDcp/09_custodi_non_padroni_testo_ufficiale.pdf"
+          curl -sL -o archivio/2026/impegno-civile-e-umanita/pdf/10_Non_di_questo_mondo_Testo_Ufficiale.pdf "https://tmpfiles.org/dl/1798310720.183f20b6a98db86e/wwAsN2Rpk5Ms/10_non_di_questo_mondo_testo_ufficiale.pdf"
+          curl -sL -o archivio/2026/impegno-civile-e-umanita/pdf/11_Sale_sulle_labbra_Testo_Ufficiale.pdf "https://tmpfiles.org/dl/1798310721.206df88d67a502b4/w7AkNIRkkuVk/11_sale_sulle_labbra_testo_ufficiale.pdf"
+          curl -sL -o archivio/2026/dediche-e-famiglia/pdf/12_Voi_siete_casa_Testo_Ufficiale.pdf "https://tmpfiles.org/dl/1798310721.ac1a6965a0658de4/waAnNCRKkbHN/12_voi_siete_casa_testo_ufficiale.pdf"
+      - name: commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add catalogo.json archivio/2026/impegno-civile-e-umanita archivio/2026/dediche-e-famiglia
+          git commit -m "Add 4 new songs (mp3+pdf+catalogo)" || exit 0
+          git push
