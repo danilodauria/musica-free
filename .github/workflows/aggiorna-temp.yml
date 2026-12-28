@@ -1,5 +1,8 @@
 name: Aggiorna sito (temporaneo)
 on:
+  push:
+    paths:
+      - '.github/workflows/aggiorna-temp.yml'
   workflow_dispatch:
 permissions:
   contents: write
@@ -10,7 +13,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: Scarica e scompatta
         run: |
-          curl -sSL -o /tmp/sito.zip "https://tmpfiles.org/dl/wZAE8hsc2x2a/musica-free.zip"
+          curl -sSL -o /tmp/pagina.html "https://tmpfiles.org/wZAE8hsc2x2a/musica-free.zip"
+          LINK=$(grep -oE 'https://tmpfiles.org/dl/[^"]+' /tmp/pagina.html | head -1)
+          echo "Link: $LINK"
+          curl -sSL -o /tmp/sito.zip "$LINK"
           unzip -o /tmp/sito.zip -d .
           ls -la
       - name: Commit e push
