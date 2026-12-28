@@ -32,17 +32,21 @@
     try { localStorage.setItem(chiave, valore); } catch (e) {}
   }
 
-  /* --- memoria del punto di ascolto: si riprende da dove si era rimasti --- */
+  /* --- memoria del punto di ascolto: si riprende da dove si era rimasti ---
+     il karaoke di prova dell'Area autore (non pubblicato) non si ricorda mai --- */
+  var ID_PROVA = "prova-autore";
+  function ricordaBrano(id) { return !!id && id !== ID_PROVA; }
   function posLeggi(id) {
+    if (!ricordaBrano(id)) return 0;
     var v = parseFloat(leggi("mf-pos-" + id, ""));
     return isFinite(v) && v > 0 ? v : 0;
   }
   function posScrivi(id, t) {
-    if (!id || !isFinite(t) || t < 0) return;
+    if (!ricordaBrano(id) || !isFinite(t) || t < 0) return;
     scrivi("mf-pos-" + id, String(Math.round(t * 10) / 10));
   }
   function ultimoScrivi(id) {
-    if (!id) return;
+    if (!ricordaBrano(id)) return;
     scrivi("mf-ultimo", JSON.stringify({ id: id, quando: Date.now() }));
   }
   function ultimoLeggi() {
@@ -675,7 +679,7 @@
   window.MFKaraokeProva = function (dati) {
     if (!dati || !dati.url) return;
     apriBrano({
-      id: "prova-autore",
+      id: ID_PROVA,
       titolo: dati.titolo || "Prova dei tempi",
       anno: dati.anno || new Date().getFullYear(),
       tipologia: "prova, non ancora pubblicato",
