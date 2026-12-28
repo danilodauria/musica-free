@@ -100,7 +100,7 @@ Dopo 30–60 secondi GitHub Pages pubblica il brano e tutti lo possono ascoltare
 - **App installabile**: il manifest (`manifest.webmanifest`) e le icone PNG (`icona-192.png`, `icona-512.png`) permettono di installare il sito sul telefono, con la modalità offline già presente.
 - **Controlli sul blocco schermo**: titolo, artista e copertina compaiono sul blocco del telefono, con i tasti per play, pausa, brano prima e brano dopo (Media Session).
 - **Testo pulito**: ogni scheda ha «Copia il testo» (negli appunti, con crediti e link) e «Stampa il testo» (foglio pulito, senza banner né pulsanti); anche la stampa della pagina ha uno stile dedicato.
-- **Cerca nel karaoke**: un campo di ricerca salta alla riga del testo che contiene la parola e ripete la ricerca alle occorrenze successive; la ricerca del catalogo ora ferma l'evidenziazione appena si cambia filtro.
+- **Cerca nel karaoke**: un campo di ricerca salta alla riga del testo che contiene la parola e ripete la ricerca alle occorrenze successive; «Cerca nel testo» mostra subito quante righe trovano la parola.
 - **Ascolta tutto di seguito**: il nuovo interruttore fa partire da solo il brano successivo dell'elenco in vista e mostra quale brano sta suonando.
 - **La mia scaletta**: il pulsante «☆ Scaletta» nelle schede salva i brani preferiti solo nel browser; dal pulsante in testa si apre la lista, con download ZIP dei soli brani scelti e svuotamento.
 - **Backup dei dati locali**: nel piede, «Esporta i miei dati» salva in un file JSON tempi ritoccati, download, posizione d'ascolto, scaletta, preferenze; «Importa i miei dati» li riporta. Il token non viene mai esportato.
