@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          ref: main
       - name: Scarica e scompatta
         run: |
           set -e
@@ -26,5 +26,6 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -m "Aggiornamento sito: tempi rimisurati, MP3 leggeri e nuove funzioni" || echo "niente da committare"
-          git push
+          if git diff --cached --quiet; then echo "niente da committare"; exit 0; fi
+          git commit -m "Aggiornamento sito: tempi rimisurati, MP3 leggeri e nuove funzioni"
+          git push origin HEAD:main
