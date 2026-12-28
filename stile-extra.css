@@ -182,6 +182,14 @@ dialog.karaoke::backdrop, dialog.jukebox::backdrop{background:rgba(10,18,24,.85)
 .kar-cerca b{font-family:var(--f-mono);font-size:.74rem;font-weight:400;color:var(--alba)}
 .kar-riga.trovata{color:var(--oro);text-decoration:underline;text-decoration-color:var(--fuoco);text-underline-offset:8px}
 
+/* ---------- ZIP su misura, offline, modifica brano ---------- */
+.zip-opzioni{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-size:.86rem;color:var(--ink2)}
+.zip-opzioni label{display:inline-flex;align-items:center;gap:5px}
+.azioni-extra button.offline-fatto{background:var(--verde-morbido);border-color:var(--verde);color:var(--verde)}
+#modifica-box h3{font-family:var(--f-display);font-weight:400}
+.kar-regia input[type="file"]{display:none}
+@media (max-width:640px){.kar-cerca input{width:110px}}
+
 /* ---------- Ascolta e segui ---------- */
 .segui-testo{max-height:52vh;overflow:auto;display:grid;gap:8px;padding:8px 4px;text-align:center;border-top:1px solid var(--linea)}
 .segui-testo p{margin:0;font-size:1rem;line-height:1.45;color:var(--ink2);transition:color .2s}

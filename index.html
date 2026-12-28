@@ -9,6 +9,16 @@
 <meta property="og:title" content="Musica Free · Danilo D'Auria">
 <meta property="og:description" content="Brani da ascoltare, scaricare e condividere gratis. Testi originali CC BY-NC-ND 4.0, musica con Suno AI (uso non commerciale).">
 <meta property="og:url" content="https://danilodauria.github.io/musica-free/">
+<meta property="og:locale" content="it_IT">
+<meta property="og:image" content="https://danilodauria.github.io/musica-free/og-immagine.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Note musicali arancioni sotto un sole d'oro, con colline scure sullo sfondo">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Musica Free · Danilo D'Auria">
+<meta name="twitter:image" content="https://danilodauria.github.io/musica-free/og-immagine.png">
+<link rel="alternate" type="application/rss+xml" title="Musica Free · Novità" href="https://danilodauria.github.io/musica-free/feed.xml">
+<link rel="sitemap" type="application/xml" href="https://danilodauria.github.io/musica-free/sitemap.xml">
 <link rel="canonical" href="https://danilodauria.github.io/musica-free/">
 <link rel="icon" href="fenice.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
@@ -222,6 +232,12 @@
     <label><input type="checkbox" id="sel-tutti"> <span>Seleziona tutti i brani in vista</span></label>
     <label class="ascolta-tutto"><input type="checkbox" id="ascolta-tutto"> <span>Ascolta tutto di seguito</span></label>
     <span class="stato-ascolta" id="stato-ascolta" aria-live="polite"></span>
+    <span class="zip-opzioni" id="zip-opzioni">
+      <span>Nello ZIP:</span>
+      <label><input type="checkbox" id="zip-pdf" checked> <span>Testi PDF</span></label>
+      <label><input type="checkbox" id="zip-lrc"> <span>File LRC</span></label>
+      <label><input type="checkbox" id="zip-note"> <span>Note dei brani</span></label>
+    </span>
     <p class="nota" id="nota-scelta">0 brani scelti</p>
     <div class="spingi">
       <button type="button" class="bottone chiaro minuto" id="scarica-scelta" disabled>Scarica i brani scelti (ZIP)</button>
@@ -248,6 +264,7 @@
       <p>Musica Free è parte di <a href="https://danilodauria.github.io/" target="_blank" rel="noopener">Tecnologia Gentile</a>: strumenti semplici, gratuiti e senza tracciamento. Il sito è statico, su GitHub Pages, e il catalogo è un file JSON leggibile da tutti.</p>
       <div class="azioni-piede">
         <a class="bottone chiaro minuto" href="catalogo.json">Catalogo JSON</a>
+        <a class="bottone chiaro minuto" href="feed.xml">📰 Feed RSS</a>
         <a class="bottone chiaro minuto" href="https://github.com/danilodauria/musica-free" target="_blank" rel="noopener">Repository su GitHub</a>
         <button type="button" class="bottone minuto" id="btn-karaoke-2">🎤 Karaoke</button>
         <button type="button" class="bottone minuto" id="btn-jukebox-2">🪙 Jukebox</button>
@@ -338,6 +355,41 @@
       <p class="aiuto">Dopo il caricamento, GitHub Pages impiega circa 30–60 secondi per mostrare il brano online. I nomi dei file vengono creati in automatico dal titolo.</p>
       <pre class="registro" id="registro" aria-live="polite">Pronto.</pre>
     </form>
+
+    <div class="box" id="modifica-box">
+      <h3 style="margin:0;font-size:1.05rem">Modifica un brano già pubblicato</h3>
+      <p class="aiuto">Correggi titolo, anno, tipologia, nota o testo senza toccare i file. Serve il token qui sopra.</p>
+      <div class="campo">
+        <label for="m-brano">Brano da modificare</label>
+        <select id="m-brano"><option value="">Scegli un brano…</option></select>
+      </div>
+      <div class="due-col">
+        <div class="campo">
+          <label for="m-titolo">Titolo</label>
+          <input id="m-titolo" type="text" disabled>
+        </div>
+        <div class="campo">
+          <label for="m-anno">Anno</label>
+          <input id="m-anno" type="number" min="2000" max="2100" step="1" disabled>
+        </div>
+      </div>
+      <div class="campo">
+        <label for="m-tipo">Tipologia</label>
+        <input id="m-tipo" type="text" disabled>
+      </div>
+      <div class="campo">
+        <label for="m-nota">Nota del brano</label>
+        <input id="m-nota" type="text" disabled>
+      </div>
+      <div class="campo">
+        <label for="m-testo">Testo del brano</label>
+        <textarea id="m-testo" disabled></textarea>
+      </div>
+      <div>
+        <button type="button" class="bottone chiaro minuto" id="m-salva" disabled>Salva le modifiche nel catalogo</button>
+      </div>
+      <p class="aiuto" id="m-stato" aria-live="polite"></p>
+    </div>
   </div>
 </dialog>
 
@@ -347,7 +399,7 @@
     <div class="intesta">
       <div>
         <h2 id="titolo-controllo">Controllo sincrono</h2>
-        <p class="aiuto">Righe in ritardo (oltre 6 secondi dalla riga cantata prima) o fuori ordine, in tutti i brani.</p>
+        <p class="aiuto">Righe in ritardo (oltre 6 secondi di pausa dopo la fine stimata della riga cantata prima) o fuori ordine, in tutti i brani.</p>
       </div>
       <button type="button" class="chiudi" id="chiudi-controllo" aria-label="Chiudi">×</button>
     </div>
@@ -420,7 +472,7 @@
 
     <div class="kar-palco">
       <p class="kar-prima" id="kar-prima"></p>
-      <p class="kar-riga" id="kar-riga">Scegli un brano.</p>
+      <p class="kar-riga" id="kar-riga" aria-live="polite" aria-atomic="true">Scegli un brano.</p>
       <p class="kar-dopo" id="kar-dopo"></p>
     </div>
 
@@ -452,6 +504,7 @@
           <button type="button" id="kar-cerca-vai">Vai</button>
           <b id="kar-cerca-stato" aria-live="polite"></b>
         </span>
+        <button type="button" id="kar-da-riga">▶ Da questa riga</button>
         <button type="button" id="kar-regia-apri" aria-pressed="false">Regia dei tempi</button>
       </div>
       <div class="kar-regia" id="kar-regia" hidden>
@@ -460,6 +513,8 @@
         <button type="button" id="kar-annulla-tempo">Ripristina la stima</button>
         <button type="button" id="kar-export-tempi">Esporta i miei tempi</button>
         <button type="button" id="kar-salva-catalogo">Salva nel catalogo</button>
+        <button type="button" id="kar-importa-tempi">Importa i tempi (JSON o LRC)</button>
+        <input type="file" id="kar-file-tempi" accept=".json,.lrc,application/json,text/plain" hidden>
         <span id="kar-regia-stato" aria-live="polite"></span>
       </div>
     </div>
@@ -589,15 +644,19 @@
   var btnScelta = document.getElementById("scarica-scelta");
   var statoZip = document.getElementById("stato-zip");
 
+  function senzaAccenti(s){
+    return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  }
   function visibili(){
-    var anno = fAnno.value, tipo = fTipo.value, q = fTesto.value.trim().toLowerCase();
+    var anno = fAnno.value, tipo = fTipo.value;
+    var parole = senzaAccenti(fTesto.value).split(/\s+/).filter(function(w){ return w.length > 0; });
     return catalogo.brani.filter(function(b){
       if (anno && String(b.anno) !== anno) return false;
       if (tipo && b.tipologia !== tipo) return false;
       if (soloNuovi && nuoviIds().indexOf(b.id) === -1) return false;
-      if (q){
-        var testo = (b.titolo + " " + (b.testo || "") + " " + b.tipologia).toLowerCase();
-        if (testo.indexOf(q) === -1) return false;
+      if (parole.length){
+        var testo = senzaAccenti(b.titolo + " " + (b.testo || "") + " " + b.tipologia + " " + (b.nota || ""));
+        for (var i = 0; i < parole.length; i++) if (testo.indexOf(parole[i]) === -1) return false;
       }
       return true;
     });
@@ -674,7 +733,7 @@
     var audio = document.createElement("audio");
     audio.controls = true;
     audio.preload = "none";
-    audio.src = b.file_mp3;
+    audio.src = b.file_mp3_leggero || b.file_mp3;
     audio.setAttribute("data-id", b.id);
     audio.setAttribute("aria-label", "Ascolta " + b.titolo);
     li.appendChild(audio);
@@ -764,8 +823,16 @@
     scal.setAttribute("data-id", b.id);
     scal.textContent = inScaletta(b.id) ? "★ In scaletta" : "☆ Scaletta";
     if (inScaletta(b.id)) scal.classList.add("in-scaletta");
+    var offlineBtn = document.createElement("button");
+    offlineBtn.type = "button";
+    offlineBtn.setAttribute("data-azione", "offline");
+    offlineBtn.setAttribute("data-id", b.id);
+    var giaOffline = false;
+    try { giaOffline = localStorage.getItem("mf-offline-" + b.id) === "1"; } catch (e) {}
+    offlineBtn.textContent = giaOffline ? "✓ Offline" : "⇩ Tieni offline";
+    if (giaOffline) offlineBtn.classList.add("offline-fatto");
     extra.appendChild(kara); extra.appendChild(coda); extra.appendChild(segui); extra.appendChild(cond);
-    extra.appendChild(copia); extra.appendChild(stampa); extra.appendChild(scal);
+    extra.appendChild(copia); extra.appendChild(stampa); extra.appendChild(scal); extra.appendChild(offlineBtn);
     li.appendChild(extra);
 
     var det = document.createElement("details");
@@ -954,15 +1021,18 @@
 
   function scaricaZip(lista, etichetta){
     if (!lista.length){ statoZip.textContent = "Non hai scelto nessun brano."; return; }
+    var conPdf = !document.getElementById("zip-pdf") || document.getElementById("zip-pdf").checked;
+    var conLrc = !!(document.getElementById("zip-lrc") && document.getElementById("zip-lrc").checked);
+    var conNote = !!(document.getElementById("zip-note") && document.getElementById("zip-note").checked);
     statoZip.textContent = "Preparo " + etichetta + " (" + lista.length + " brani)…";
     caricaJSZip().then(function(JSZip){
       var zip = new JSZip();
       var cartella = zip.folder("Musica Free - Danilo D'Auria");
-      var testi = cartella.folder("Testi PDF");
-      var n = 0;
+      var testi = conPdf ? cartella.folder("Testi PDF") : null;
+      var lrc = conLrc ? cartella.folder("Testi LRC") : null;
+      var note = [];
       var lavori = [];
       lista.forEach(function(b, i){
-        n++;
         var prefisso = (i + 1 < 10 ? "0" : "") + (i + 1) + " - " + b.titolo;
         lavori.push(
           fetch(b.file_mp3).then(function(r){
@@ -970,33 +1040,38 @@
             return r.blob();
           }).then(function(blob){ cartella.file(prefisso + ".mp3", blob); })
         );
-        lavori.push(
-          fetch(b.file_pdf).then(function(r){
-            if (!r.ok) throw new Error("PDF non trovato: " + b.titolo);
-            return r.blob();
-          }).then(function(blob){ testi.file(prefisso + " - Testo Ufficiale.pdf", blob); })
-        );
+        if (testi){
+          lavori.push(
+            fetch(b.file_pdf).then(function(r){
+              if (!r.ok) throw new Error("PDF non trovato: " + b.titolo);
+              return r.blob();
+            }).then(function(blob){ testi.file(prefisso + " - Testo Ufficiale.pdf", blob); })
+          );
+        }
+        if (lrc && Array.isArray(b.tempi) && b.tempi.length) lrc.file(prefisso + ".lrc", testoLrc(b));
+        if (conNote && b.nota) note.push(b.titolo + ": " + b.nota);
       });
       return Promise.all(lavori).then(function(){
-        cartella.file("LEGGIMI.txt",
-          "Musica Free - Danilo D'Auria\r\n" +
+        var leggimi = "Musica Free - Danilo D'Auria\r\n" +
           "Testi originali di Danilo D'Auria. Musica e arrangiamento con Suno AI (piano gratuito, uso non commerciale).\r\n" +
           "Licenza dei testi: CC BY-NC-ND 4.0 - download e condivisione gratuita citando l'autore; vietato l'uso commerciale e la modifica del testo senza autorizzazione scritta.\r\n" +
-          "https://danilodauria.github.io/musica-free/\r\n");
+          "https://danilodauria.github.io/musica-free/\r\n";
+        if (note.length) leggimi += "\r\nNote dei brani:\r\n" + note.join("\r\n") + "\r\n";
+        cartella.file("LEGGIMI.txt", leggimi);
         return zip.generateAsync({type: "blob"}, function(m){ statoZip.textContent = "Preparo " + etichetta + "… " + Math.round(m.percent) + "%"; });
       });
     }).then(function(blob){
       var nome = "Musica_Free_" + etichetta.replace(/[^A-Za-z0-9]+/g, "_") + ".zip";
       scaricaDiretto(URL.createObjectURL(blob), nome);
       setTimeout(function(){ URL.revokeObjectURL(blob); }, 60000);
-      statoZip.textContent = "Pronto: " + lista.length + " brani con i testi PDF.";
+      statoZip.textContent = "Pronto: " + lista.length + " brani" + (conPdf ? " con i testi PDF" : "") + (conLrc ? ", file LRC" : "") + (conNote ? ", note" : "") + ".";
     }).catch(function(err){
       /* se il browser non permette lo ZIP, scarico i file uno alla volta */
       statoZip.textContent = "ZIP non riuscito (" + err.message + "). Scarico i file uno alla volta.";
       lista.forEach(function(b, i){
         setTimeout(function(){
           scaricaDiretto(b.file_mp3);
-          scaricaDiretto(b.file_pdf);
+          if (conPdf) scaricaDiretto(b.file_pdf);
         }, i * 900);
       });
     });
@@ -1424,6 +1499,7 @@
   var btnAutore = document.getElementById("btn-autore");
   var btnAutore2 = document.getElementById("btn-autore-2");
   function apriAutore(){
+    riempiModifica();
     if (catalogo.brani.length && !aTipo.options.length){
       var tipi = [];
       catalogo.brani.forEach(function(b){ if (tipi.indexOf(b.tipologia) === -1) tipi.push(b.tipologia); });
@@ -1610,6 +1686,7 @@
 
       scriviLog("Aggiorno il catalogo…");
       await scriviFileGithub("catalogo.json", b64utf8(JSON.stringify(dati, null, 2) + "\n"), "Aggiungo " + titolo + " al catalogo", token);
+      try { await scriviFileGithub("feed.xml", b64utf8(costruisciFeed(dati)), "Aggiorno il feed RSS con " + titolo, token); } catch (e){ scriviLog("Feed RSS non aggiornato: " + e.message); }
       statoBarra(100);
 
       if (window.MFPreparaContatori) { try { await window.MFPreparaContatori(nuovo.id); } catch (e) {} }
@@ -1657,6 +1734,117 @@
       if (!fTipo.querySelector('option[value="' + CSS.escape(t) + '"]')){ var o = document.createElement("option"); o.value = t; o.textContent = t; fTipo.appendChild(o); }
       if (!aTipo.querySelector('option[value="' + CSS.escape(t) + '"]')){ var o2 = document.createElement("option"); o2.value = t; o2.textContent = t; aTipo.appendChild(o2); }
     });
+  }
+
+  /* ---------- modifica di un brano già pubblicato nel catalogo ---------- */
+  function riempiModifica(){
+    var sel = document.getElementById("m-brano");
+    if (!sel) return;
+    var scelto = sel.value;
+    sel.textContent = "";
+    var o0 = document.createElement("option"); o0.value = ""; o0.textContent = "Scegli un brano…"; sel.appendChild(o0);
+    catalogo.brani.forEach(function(b){
+      var o = document.createElement("option"); o.value = b.id; o.textContent = b.titolo + " (" + b.anno + ")"; sel.appendChild(o);
+    });
+    if (scelto) sel.value = scelto;
+  }
+  (function(){
+    var sel = document.getElementById("m-brano");
+    if (!sel) return;
+    var campi = ["m-titolo", "m-anno", "m-tipo", "m-nota", "m-testo"].map(function(id){ return document.getElementById(id); });
+    var btn = document.getElementById("m-salva");
+    var stato = document.getElementById("m-stato");
+    function abilita(on){ campi.forEach(function(c){ if (c) c.disabled = !on; }); if (btn) btn.disabled = !on; }
+    sel.addEventListener("change", function(){
+      var b = null;
+      for (var i = 0; i < catalogo.brani.length; i++) if (catalogo.brani[i].id === sel.value) b = catalogo.brani[i];
+      if (stato) stato.textContent = "";
+      if (!b){ abilita(false); campi.forEach(function(c){ if (c) c.value = ""; }); return; }
+      document.getElementById("m-titolo").value = b.titolo || "";
+      document.getElementById("m-anno").value = b.anno || "";
+      document.getElementById("m-tipo").value = b.tipologia || "";
+      document.getElementById("m-nota").value = b.nota || "";
+      document.getElementById("m-testo").value = b.testo || "";
+      abilita(true);
+    });
+    if (!btn) return;
+    btn.addEventListener("click", async function(){
+      var token = leggiToken();
+      if (!token){ if (stato) stato.textContent = "Manca il token: incollalo nel primo riquadro e premi «Salva token»."; return; }
+      var id = sel.value;
+      if (!id) return;
+      var titolo = document.getElementById("m-titolo").value.trim();
+      var anno = document.getElementById("m-anno").value.trim();
+      var tipo = document.getElementById("m-tipo").value.trim();
+      var nota = document.getElementById("m-nota").value.trim();
+      var testo = document.getElementById("m-testo").value.trim();
+      if (!titolo || !tipo || !/^\d{4}$/.test(anno)){ if (stato) stato.textContent = "Titolo, tipologia e anno (quattro cifre) sono obbligatori."; return; }
+      btn.disabled = true;
+      if (stato) stato.textContent = "Salvo le modifiche nel catalogo…";
+      try {
+        var fileCat = await leggiFileGithub("catalogo.json", token);
+        if (!fileCat || !fileCat.content) throw new Error("catalogo.json non trovato");
+        var dati = JSON.parse(daB64utf8(fileCat.content));
+        var trovato = null;
+        (dati.brani || []).forEach(function(b){ if (b.id === id) trovato = b; });
+        if (!trovato) throw new Error("brano non trovato nel catalogo online");
+        trovato.titolo = titolo;
+        trovato.anno = anno;
+        trovato.tipologia = tipo;
+        if (nota) trovato.nota = nota; else delete trovato.nota;
+        trovato.testo = testo;
+        await scriviFileGithub("catalogo.json", b64utf8(JSON.stringify(dati, null, 2) + "\n"), "Modifico il brano " + id + " nel catalogo", token);
+        try { await scriviFileGithub("feed.xml", b64utf8(costruisciFeed(dati)), "Aggiorno il feed RSS", token); } catch (e2) {}
+        catalogo = dati;
+        riempiFiltriSeServe(dati);
+        disegna();
+        disegnaNovita();
+        aggiornaScaletta();
+        riempiModifica();
+        sel.value = id;
+        if (stato) stato.textContent = "Modifiche salvate. Tra 30–60 secondi valgono anche per gli altri.";
+        scriviLog("Brano «" + titolo + "» aggiornato nel catalogo.");
+      } catch (err){
+        if (stato) stato.textContent = "Errore: " + err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  })();
+
+  /* ---------- feed RSS delle novità ---------- */
+  function escXml(s){
+    return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function costruisciFeed(dati){
+    var base = "https://danilodauria.github.io/musica-free/";
+    var brani = (dati && Array.isArray(dati.brani)) ? dati.brani : [];
+    var anni = brani.map(function(b){ return parseInt(b.anno, 10) || 0; });
+    var ultimoAnno = anni.length ? Math.max.apply(null, anni) : new Date().getFullYear();
+    var righe = [
+      "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
+      "<rss version=\"2.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\">",
+      "<channel>",
+      "  <title>Musica Free · Danilo D'Auria</title>",
+      "  <link>" + base + "</link>",
+      "  <atom:link href=\"" + base + "feed.xml\" rel=\"self\" type=\"application/rss+xml\"/>",
+      "  <description>Brani di Danilo D'Auria da ascoltare, scaricare e condividere gratis. Testi originali CC BY-NC-ND 4.0, musica con Suno AI (uso non commerciale).</description>",
+      "  <language>it</language>",
+      "  <lastBuildDate>" + new Date(ultimoAnno, 0, 1).toUTCString() + "</lastBuildDate>"
+    ];
+    brani.slice(0, 8).forEach(function(b){
+      var link = base + "?brano=" + encodeURIComponent(b.id);
+      righe.push("  <item>");
+      righe.push("    <title>" + escXml(b.titolo) + "</title>");
+      righe.push("    <link>" + link + "</link>");
+      righe.push("    <guid isPermaLink=\"false\">musica-free-" + escXml(b.id) + "</guid>");
+      righe.push("    <pubDate>" + new Date(parseInt(b.anno, 10) || ultimoAnno, 0, 1).toUTCString() + "</pubDate>");
+      righe.push("    <description>" + escXml((b.nota ? b.nota + " — " : "") + "Brano di Danilo D'Auria (" + b.anno + ", " + b.tipologia + "). Testo e MP3 gratis sul sito.") + "</description>");
+      righe.push("  </item>");
+    });
+    righe.push("</channel>");
+    righe.push("</rss>");
+    return righe.join("\n") + "\n";
   }
 
   /* salva i tempi karaoke di un brano nel catalogo su GitHub (usata dalla Regia) */
@@ -1709,6 +1897,7 @@
           }
         }
         var controlli = [ { url: b.file_mp3, nome: "MP3", limite: 12 }, { url: b.file_pdf, nome: "PDF", limite: 5 } ];
+        if (b.file_mp3_leggero) controlli.push({ url: b.file_mp3_leggero, nome: "MP3 leggero", limite: 5 });
         for (var k = 0; k < controlli.length; k++){
           var c = controlli[k];
           if (!c.url){ guai.push(c.nome + " non indicato"); continue; }
@@ -1744,6 +1933,16 @@
       window.MF = { brani: function(){ return catalogo.brani; } };
       document.dispatchEvent(new CustomEvent("catalogo-pronto"));
       try {
+        // scorciatoie dell'app installata: ?azione=karaoke | jukebox | caso
+        var azione = new URLSearchParams(location.search).get("azione");
+        if (azione === "karaoke" || azione === "jukebox" || azione === "caso"){
+          setTimeout(function(){
+            var b = document.getElementById("btn-" + azione);
+            if (b) b.click();
+          }, 300);
+        }
+      } catch (e){}
+      try {
         var p = new URLSearchParams(location.search).get("brano");
         if (p){
           var card = document.getElementById("brano-" + p);
@@ -1756,6 +1955,330 @@
       vuoto.hidden = false;
     });
 })();
+</script>
+<script type="application/ld+json" id="jsonld-catalogo">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebSite",
+   "@id": "https://danilodauria.github.io/musica-free/#sito",
+   "url": "https://danilodauria.github.io/musica-free/",
+   "name": "Musica Free · Danilo D'Auria",
+   "inLanguage": "it",
+   "description": "Brani di Danilo D'Auria da ascoltare, scaricare e condividere gratis. Testi originali CC BY-NC-ND 4.0, musica con Suno AI, uso non commerciale.",
+   "author": {
+    "@type": "Person",
+    "@id": "https://danilodauria.github.io/#danilo",
+    "name": "Danilo D'Auria",
+    "url": "https://danilodauria.github.io/"
+   },
+   "publisher": {
+    "@type": "Person",
+    "@id": "https://danilodauria.github.io/#danilo",
+    "name": "Danilo D'Auria",
+    "url": "https://danilodauria.github.io/"
+   }
+  },
+  {
+   "@type": "CollectionPage",
+   "@id": "https://danilodauria.github.io/musica-free/#catalogo",
+   "url": "https://danilodauria.github.io/musica-free/",
+   "name": "Musica Free · Catalogo",
+   "inLanguage": "it",
+   "isPartOf": {
+    "@id": "https://danilodauria.github.io/musica-free/#sito"
+   },
+   "author": {
+    "@type": "Person",
+    "@id": "https://danilodauria.github.io/#danilo",
+    "name": "Danilo D'Auria",
+    "url": "https://danilodauria.github.io/"
+   },
+   "mainEntity": {
+    "@type": "ItemList",
+    "numberOfItems": 11,
+    "itemListElement": [
+     {
+      "@type": "ListItem",
+      "position": 1,
+      "item": {
+       "@type": "MusicRecording",
+       "name": "Cielo d'acciaio",
+       "url": "https://danilodauria.github.io/musica-free/?brano=cielo-d-acciaio",
+       "byArtist": {
+        "@type": "Person",
+        "name": "Danilo D'Auria"
+       },
+       "datePublished": "2026",
+       "genre": "Riflessioni e Società",
+       "inAlbum": {
+        "@type": "MusicAlbum",
+        "name": "Musica Free 2026"
+       },
+       "audio": {
+        "@type": "AudioObject",
+        "contentUrl": "https://danilodauria.github.io/musica-free/archivio/2026/riflessioni-e-societa/mp3/01_Cielo_d_acciaio.mp3",
+        "encodingFormat": "audio/mpeg"
+       },
+       "description": "Brano di Danilo D'Auria, Riflessioni e Società, 2026"
+      }
+     },
+     {
+      "@type": "ListItem",
+      "position": 2,
+      "item": {
+       "@type": "MusicRecording",
+       "name": "La ferita del rifiuto",
+       "url": "https://danilodauria.github.io/musica-free/?brano=la-ferita-del-rifiuto",
+       "byArtist": {
+        "@type": "Person",
+        "name": "Danilo D'Auria"
+       },
+       "datePublished": "2026",
+       "genre": "Introspezione e Psicologia",
+       "inAlbum": {
+        "@type": "MusicAlbum",
+        "name": "Musica Free 2026"
+       },
+       "audio": {
+        "@type": "AudioObject",
+        "contentUrl": "https://danilodauria.github.io/musica-free/archivio/2026/introspezione-e-psicologia/mp3/02_La_ferita_del_rifiuto.mp3",
+        "encodingFormat": "audio/mpeg"
+       },
+       "description": "Brano di Danilo D'Auria, Introspezione e Psicologia, 2026"
+      }
+     },
+     {
+      "@type": "ListItem",
+      "position": 3,
+      "item": {
+       "@type": "MusicRecording",
+       "name": "L'inganno che apre la porta",
+       "url": "https://danilodauria.github.io/musica-free/?brano=l-inganno-che-apre-la-porta",
+       "byArtist": {
+        "@type": "Person",
+        "name": "Danilo D'Auria"
+       },
+       "datePublished": "2026",
+       "genre": "Formazione e Crescita",
+       "inAlbum": {
+        "@type": "MusicAlbum",
+        "name": "Musica Free 2026"
+       },
+       "audio": {
+        "@type": "AudioObject",
+        "contentUrl": "https://danilodauria.github.io/musica-free/archivio/2026/formazione-e-crescita/mp3/03_L_inganno_che_apre_la_porta.mp3",
+        "encodingFormat": "audio/mpeg"
+       },
+       "description": "Brano di Danilo D'Auria, Formazione e Crescita, 2026"
+      }
+     },
+     {
+      "@type": "ListItem",
+      "position": 4,
+      "item": {
+       "@type": "MusicRecording",
+       "name": "Oltre il voto",
+       "url": "https://danilodauria.github.io/musica-free/?brano=oltre-il-voto",
+       "byArtist": {
+        "@type": "Person",
+        "name": "Danilo D'Auria"
+       },
+       "datePublished": "2026",
+       "genre": "Formazione e Crescita",
+       "inAlbum": {
+        "@type": "MusicAlbum",
+        "name": "Musica Free 2026"
+       },
+       "audio": {
+        "@type": "AudioObject",
+        "contentUrl": "https://danilodauria.github.io/musica-free/archivio/2026/formazione-e-crescita/mp3/04_Oltre_il_voto.mp3",
+        "encodingFormat": "audio/mpeg"
+       },
+       "description": "Brano di Danilo D'Auria, Formazione e Crescita, 2026"
+      }
+     },
+     {
+      "@type": "ListItem",
+      "position": 5,
+      "item": {
+       "@type": "MusicRecording",
+       "name": "Quando sarai grande capirai",
+       "url": "https://danilodauria.github.io/musica-free/?brano=quando-sarai-grande-capirai",
+       "byArtist": {
+        "@type": "Person",
+        "name": "Danilo D'Auria"
+       },
+       "datePublished": "2026",
+       "genre": "Racconti e Società",
+       "inAlbum": {
+        "@type": "MusicAlbum",
+        "name": "Musica Free 2026"
+       },
+       "audio": {
+        "@type": "AudioObject",
+        "contentUrl": "https://danilodauria.github.io/musica-free/archivio/2026/racconti-e-societa/mp3/05_Quando_sarai_grande_capirai.mp3",
+        "encodingFormat": "audio/mpeg"
+       },
+       "description": "Brano di Danilo D'Auria, Racconti e Società, 2026"
+      }
+     },
+     {
+      "@type": "ListItem",
+      "position": 6,
+      "item": {
+       "@type": "MusicRecording",
+       "name": "Sale sulle labbra",
+       "url": "https://danilodauria.github.io/musica-free/?brano=sale-sulle-labbra",
+       "byArtist": {
+        "@type": "Person",
+        "name": "Danilo D'Auria"
+       },
+       "datePublished": "2026",
+       "genre": "Impegno Civile e Umanità",
+       "inAlbum": {
+        "@type": "MusicAlbum",
+        "name": "Musica Free 2026"
+       },
+       "audio": {
+        "@type": "AudioObject",
+        "contentUrl": "https://danilodauria.github.io/musica-free/archivio/2026/impegno-civile-e-umanita/mp3/06_Sale_sulle_labbra.mp3",
+        "encodingFormat": "audio/mpeg"
+       },
+       "description": "Brano contro ogni confine e ogni calcolo che decide chi vale."
+      }
+     },
+     {
+      "@type": "ListItem",
+      "position": 7,
+      "item": {
+       "@type": "MusicRecording",
+       "name": "Valerio (Er bomber del suo papà)",
+       "url": "https://danilodauria.github.io/musica-free/?brano=valerio-er-bomber-del-suo-papa",
+       "byArtist": {
+        "@type": "Person",
+        "name": "Danilo D'Auria"
+       },
+       "datePublished": "2026",
+       "genre": "Dediche e Famiglia",
+       "inAlbum": {
+        "@type": "MusicAlbum",
+        "name": "Musica Free 2026"
+       },
+       "audio": {
+        "@type": "AudioObject",
+        "contentUrl": "https://danilodauria.github.io/musica-free/archivio/2026/dediche-e-famiglia/mp3/07_Valerio_Er_bomber_del_suo_papa.mp3",
+        "encodingFormat": "audio/mpeg"
+       },
+       "description": "Brano di Danilo D'Auria, Dediche e Famiglia, 2026"
+      }
+     },
+     {
+      "@type": "ListItem",
+      "position": 8,
+      "item": {
+       "@type": "MusicRecording",
+       "name": "Ziki-Paki",
+       "url": "https://danilodauria.github.io/musica-free/?brano=ziki-paki",
+       "byArtist": {
+        "@type": "Person",
+        "name": "Danilo D'Auria"
+       },
+       "datePublished": "2026",
+       "genre": "Ironia e Satira Social",
+       "inAlbum": {
+        "@type": "MusicAlbum",
+        "name": "Musica Free 2026"
+       },
+       "audio": {
+        "@type": "AudioObject",
+        "contentUrl": "https://danilodauria.github.io/musica-free/archivio/2026/ironia-e-satira-social/mp3/08_Ziki_Paki.mp3",
+        "encodingFormat": "audio/mpeg"
+       },
+       "description": "Brano di Danilo D'Auria, Ironia e Satira Social, 2026"
+      }
+     },
+     {
+      "@type": "ListItem",
+      "position": 9,
+      "item": {
+       "@type": "MusicRecording",
+       "name": "Custodi non padroni",
+       "url": "https://danilodauria.github.io/musica-free/?brano=custodi-non-padroni",
+       "byArtist": {
+        "@type": "Person",
+        "name": "Danilo D'Auria"
+       },
+       "datePublished": "2026",
+       "genre": "Impegno Civile e Umanità",
+       "inAlbum": {
+        "@type": "MusicAlbum",
+        "name": "Musica Free 2026"
+       },
+       "audio": {
+        "@type": "AudioObject",
+        "contentUrl": "https://danilodauria.github.io/musica-free/archivio/2026/impegno-civile-e-umanita/mp3/09_Custodi_non_padroni.mp3",
+        "encodingFormat": "audio/mpeg"
+       },
+       "description": "Brano sull'impegno civile: custodire la natura e la memoria, non possederle."
+      }
+     },
+     {
+      "@type": "ListItem",
+      "position": 10,
+      "item": {
+       "@type": "MusicRecording",
+       "name": "Non di questo mondo",
+       "url": "https://danilodauria.github.io/musica-free/?brano=non-di-questo-mondo",
+       "byArtist": {
+        "@type": "Person",
+        "name": "Danilo D'Auria"
+       },
+       "datePublished": "2026",
+       "genre": "Impegno Civile e Umanità",
+       "inAlbum": {
+        "@type": "MusicAlbum",
+        "name": "Musica Free 2026"
+       },
+       "audio": {
+        "@type": "AudioObject",
+        "contentUrl": "https://danilodauria.github.io/musica-free/archivio/2026/impegno-civile-e-umanita/mp3/10_Non_di_questo_mondo.mp3",
+        "encodingFormat": "audio/mpeg"
+       },
+       "description": "Brano sulla fede e sulla giustizia: si sta nel mondo senza appartenergli."
+      }
+     },
+     {
+      "@type": "ListItem",
+      "position": 11,
+      "item": {
+       "@type": "MusicRecording",
+       "name": "Voi siete casa",
+       "url": "https://danilodauria.github.io/musica-free/?brano=voi-siete-casa",
+       "byArtist": {
+        "@type": "Person",
+        "name": "Danilo D'Auria"
+       },
+       "datePublished": "2026",
+       "genre": "Dediche e Famiglia",
+       "inAlbum": {
+        "@type": "MusicAlbum",
+        "name": "Musica Free 2026"
+       },
+       "audio": {
+        "@type": "AudioObject",
+        "contentUrl": "https://danilodauria.github.io/musica-free/archivio/2026/dediche-e-famiglia/mp3/12_Voi_siete_casa.mp3",
+        "encodingFormat": "audio/mpeg"
+       },
+       "description": "Dedica alla famiglia: un abbraccio che resta casa anche quando si è lontani."
+      }
+     }
+    ]
+   }
+  }
+ ]
+}
 </script>
 <script src="app.js" defer></script>
 <script>

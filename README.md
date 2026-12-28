@@ -88,7 +88,7 @@ Dopo 30–60 secondi GitHub Pages pubblica il brano e tutti lo possono ascoltare
 
 ## Funzioni aggiunte
 
-- **Controllo sincrono**: il pulsante mostra, per ogni brano, le righe in ritardo (oltre 6 secondi dalla riga cantata prima) e quelle fuori ordine; da li si apre il karaoke.
+- **Controllo sincrono**: il pulsante mostra, per ogni brano, le righe in ritardo (oltre 6 secondi di pausa dopo la fine stimata della riga cantata prima) e quelle fuori ordine; da li si apre il karaoke.
 - **Regia dei tempi**: oltre a «Segna questa riga» e «Ripristina la stima», si possono **esportare** i tempi in un file JSON e **salvarli nel catalogo** su GitHub (serve il token dell'Area autore).
 - **Ascolta e segui**: ogni scheda apre il testo intero e accende la riga cantata mentre l'audio va.
 - **Condividi**: un pulsante copia il link del brano (`?brano=<id>`), che apre la pagina già sulla scheda giusta.
@@ -100,7 +100,7 @@ Dopo 30–60 secondi GitHub Pages pubblica il brano e tutti lo possono ascoltare
 - **App installabile**: il manifest (`manifest.webmanifest`) e le icone PNG (`icona-192.png`, `icona-512.png`) permettono di installare il sito sul telefono, con la modalità offline già presente.
 - **Controlli sul blocco schermo**: titolo, artista e copertina compaiono sul blocco del telefono, con i tasti per play, pausa, brano prima e brano dopo (Media Session).
 - **Testo pulito**: ogni scheda ha «Copia il testo» (negli appunti, con crediti e link) e «Stampa il testo» (foglio pulito, senza banner né pulsanti); anche la stampa della pagina ha uno stile dedicato.
-- **Cerca nel karaoke**: un campo di ricerca salta alla riga del testo che contiene la parola e ripete la ricerca alle occorrenze successive; «Cerca nel testo» mostra subito quante righe trovano la parola.
+- **Cerca nel karaoke**: un campo di ricerca salta alla riga del testo che contiene la parola e ripete la ricerca alle occorrenze successive; la ricerca del catalogo ora ferma l'evidenziazione appena si cambia filtro.
 - **Ascolta tutto di seguito**: il nuovo interruttore fa partire da solo il brano successivo dell'elenco in vista e mostra quale brano sta suonando.
 - **La mia scaletta**: il pulsante «☆ Scaletta» nelle schede salva i brani preferiti solo nel browser; dal pulsante in testa si apre la lista, con download ZIP dei soli brani scelti e svuotamento.
 - **Backup dei dati locali**: nel piede, «Esporta i miei dati» salva in un file JSON tempi ritoccati, download, posizione d'ascolto, scaletta, preferenze; «Importa i miei dati» li riporta. Il token non viene mai esportato.
@@ -108,6 +108,18 @@ Dopo 30–60 secondi GitHub Pages pubblica il brano e tutti lo possono ascoltare
 - **Controllo del catalogo**: nell'Area autore, «Controlla il catalogo» verifica file MP3 e PDF mancanti, tempi incoerenti e file troppo pesanti (oltre 12 MB per l'MP3, 5 MB per il PDF).
 - **Indice**: il pulsante «Indice» apre l'elenco alfabetico per titolo e per tipologia, con salto diretto alla scheda del brano.
 - **Jukebox**: la coda resta anche chiudendo la pagina e si ritrova al riavvio; si può sempre svuotare con «Svuota coda».
+
+- **Anteprima social con immagine**: i link condivisi mostrano un'immagine (`og-immagine.png`, 1200×630) e la scheda grande su X/Twitter.
+- **Modifica di un brano già pubblicato**: nell'Area autore si sceglie un brano e si correggono titolo, anno, tipologia, nota e testo; catalogo e feed si aggiornano su GitHub.
+- **Import dei tempi nella Regia**: «Importa i tempi (JSON o LRC)» accetta il file esportato dalla Regia o un file LRC con le stesse righe; «▶ Da questa riga» fa ripartire l'audio dal verso in mostra.
+- **Tieni offline**: ogni scheda ha «⇩ Tieni offline» per mettere in cache sul telefono l'MP3 leggero e il PDF (cache dedicata `musica-free-offline`, non cancellata dagli aggiornamenti).
+- **Controllo automatico del catalogo**: a ogni modifica di `catalogo.json` o di `archivio/`, GitHub Actions esegue `strumenti/controlla-catalogo.mjs` e segnala file mancanti, tempi rotti o pesi fuori misura.
+- **MP3 leggeri per l'ascolto**: il sito suona la versione a 128 kbps (`file_mp3_leggero`, cartelle `mp3-leggeri/`), mentre «Scarica MP3» e lo ZIP danno il 320 kbps. Lo script `strumenti/mp3-leggeri.sh` crea le versioni leggere.
+- **Sitemap, dati strutturati e feed RSS**: `sitemap.xml`, `robots.txt`, il blocco JSON-LD con i brani e `feed.xml` (aggiornato anche quando si pubblica o si modifica un brano).
+- **ZIP su misura**: nello ZIP si sceglie se includere i testi PDF, i file LRC e le note dei brani nel LEGGIMI.
+- **Ricerca più tollerante**: ignora accenti e maiuscole, cerca più parole insieme e guarda anche note e tipologia.
+- **Scorciatoie dell'app installata**: tenendo premuta l'icona sul telefono compaiono «Karaoke», «Jukebox» e «Brano a caso» (`?azione=...`).
+- **Tempi karaoke rimisurati con la voce separata**: i tempi si ricavano dai fraseggi della sola voce (Demucs) con `strumenti/rimisura-tempi.py`. Il Controllo sincrono misura le pause dalla fine stimata della riga cantata prima (circa 0,3 s per sillaba), non più dal suo inizio: le pause musicali vere non vengono più segnalate come ritardi.
 
 ## Note tecniche
 

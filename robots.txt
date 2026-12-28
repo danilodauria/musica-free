@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://danilodauria.github.io/musica-free/sitemap.xml

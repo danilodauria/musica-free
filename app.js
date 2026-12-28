@@ -53,6 +53,48 @@
     try { var d = JSON.parse(leggi("mf-ultimo", "")); return (d && d.id) ? d : null; } catch (e) { return null; }
   }
 
+  /* --- file da ascoltare: la versione leggera se c'è, altrimenti l'originale --- */
+  function fileAscolto(b) {
+    return (b && (b.file_mp3_leggero || b.file_mp3)) || "";
+  }
+
+  /* --- brani tenuti offline su questo dispositivo (cache dedicata) --- */
+  var CACHE_OFFLINE = "musica-free-offline";
+  function offlineFatto(id) { return leggi("mf-offline-" + id, "") === "1"; }
+  function segnaOffline(btn, id) {
+    var fatto = offlineFatto(id);
+    btn.textContent = fatto ? "✓ Offline" : "⇩ Tieni offline";
+    btn.classList.toggle("offline-fatto", fatto);
+  }
+  function tieniOffline(btn) {
+    var b = branoDa(btn.getAttribute("data-id"));
+    if (!b) return;
+    if (offlineFatto(b.id)) { segnaOffline(btn, b.id); return; }
+    if (!("caches" in window)) { btn.textContent = "Offline non disponibile"; return; }
+    btn.disabled = true;
+    btn.textContent = "Scarico…";
+    var urls = [fileAscolto(b), b.file_pdf].filter(Boolean);
+    caches.open(CACHE_OFFLINE).then(function (c) {
+      var i = 0;
+      function passo() {
+        if (i >= urls.length) return Promise.resolve();
+        var url = urls[i++];
+        return fetch(url, { cache: "no-store" }).then(function (r) {
+          if (!r.ok) throw new Error(String(r.status));
+          return c.put(url, r.clone());
+        }).then(passo);
+      }
+      return passo();
+    }).then(function () {
+      scrivi("mf-offline-" + b.id, "1");
+      btn.disabled = false;
+      segnaOffline(btn, b.id);
+    }).catch(function () {
+      btn.disabled = false;
+      btn.textContent = "Riprova offline";
+    });
+  }
+
   /* --- controlli sul blocco schermo del telefono (Media Session) --- */
   function sessioneMedia(audio, brano, extra) {
     if (!("mediaSession" in navigator) || !brano) return;
@@ -551,7 +593,7 @@
       // 4. nessun tempo pronto: parte la stima e intanto misuro la traccia
       kar.tempi = stimaTempi(kar.righe, durata);
       var idBrano = b.id;
-      analizzaTraccia(b.file_mp3, kar.righe).then(function (r) {
+      analizzaTraccia(fileAscolto(b), kar.righe).then(function (r) {
         if (!kar.brano || kar.brano.id !== idBrano) return;
         if (!r.tempi || r.tempi.length !== kar.righe.length) return;
         kar.tempi = r.tempi;
@@ -650,7 +692,7 @@
     kar.regia.hidden = true;
     if (kar.titolo) kar.titolo.textContent = b.titolo;
     if (kar.anno) kar.anno.textContent = b.anno + " · " + b.tipologia;
-    kar.audio.src = b.file_mp3;
+    kar.audio.src = fileAscolto(b);
     kar.audio.playbackRate = 1;
     kar.audio.preservesPitch = true;
     kar.audio.mozPreservesPitch = true;
@@ -864,6 +906,102 @@
         stato.textContent = "Errore: " + err.message;
       }
     });
+
+    // "Da questa riga": fa ripartire l'audio dal verso in mostra
+    var btnDaRiga = document.getElementById("kar-da-riga");
+    if (btnDaRiga) btnDaRiga.addEventListener("click", function () {
+      if (!kar.brano || !kar.tempi.length) return;
+      var i = Math.max(0, kar.indice);
+      kar.audio.currentTime = Math.max(0, (kar.tempi[i] || 0) + kar.scartoVal);
+      kar.audio.play().catch(function () {});
+    });
+
+    // import dei tempi nella Regia: JSON esportato dalla Regia oppure file LRC
+    var btnImportaTempi = document.getElementById("kar-importa-tempi");
+    var fileTempi = document.getElementById("kar-file-tempi");
+    function statoRegia(msg) {
+      var s = document.getElementById("kar-regia-stato");
+      if (s) s.textContent = msg;
+    }
+    function normalizzaRiga(s) {
+      return String(s || "").toLowerCase()
+        .replace(/[àáâä]/g, "a").replace(/[èéêë]/g, "e").replace(/[ìíîï]/g, "i")
+        .replace(/[òóôö]/g, "o").replace(/[ùúûü]/g, "u")
+        .replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+    }
+    function tempiDaTesto(testo, righe) {
+      var voci = [];
+      String(testo).split(/\r?\n/).forEach(function (r) {
+        var t = r.trim();
+        if (!t || /^\[(ti|ar|al|by|re|length|ve|offset|la|au):/i.test(t)) return;
+        var re = /\[(\d{1,2}):(\d{1,2}(?:[.,]\d{1,3})?)\]/g, m, tempiRiga = [], fine = 0;
+        while ((m = re.exec(r))) {
+          tempiRiga.push(parseInt(m[1], 10) * 60 + parseFloat(m[2].replace(",", ".")));
+          fine = re.lastIndex;
+        }
+        if (!tempiRiga.length) return;
+        var testoRiga = r.slice(fine).trim();
+        tempiRiga.forEach(function (x) { voci.push({ t: x, testo: testoRiga }); });
+      });
+      if (!voci.length) return null;
+      var tempi = new Array(righe.length).fill(null);
+      var usati = [], da = 0;
+      var lrcBasso = voci.map(function (v) { return normalizzaRiga(v.testo); });
+      for (var i = 0; i < righe.length; i++) {
+        if (eSezione(righe[i])) continue;
+        var nr = normalizzaRiga(righe[i]), trovato = -1;
+        for (var k = da; k < voci.length; k++) {
+          if (usati.indexOf(k) !== -1) continue;
+          var lr = lrcBasso[k];
+          if (lr && (lr === nr || lr.indexOf(nr) !== -1 || nr.indexOf(lr) !== -1)) { trovato = k; break; }
+        }
+        if (trovato === -1) {
+          for (var k2 = da; k2 < voci.length; k2++) if (usati.indexOf(k2) === -1) { trovato = k2; break; }
+        }
+        if (trovato === -1) return null;
+        usati.push(trovato);
+        da = trovato + 1;
+        tempi[i] = Math.round(voci[trovato].t * 100) / 100;
+      }
+      for (var j = righe.length - 1; j >= 0; j--) {
+        if (tempi[j] !== null) continue;
+        var dopo = j + 1;
+        while (dopo < righe.length && tempi[dopo] === null) dopo++;
+        if (dopo < righe.length) tempi[j] = Math.max(0, Math.round((tempi[dopo] - 0.15) * 100) / 100);
+        else if (j > 0 && tempi[j - 1] !== null) tempi[j] = Math.round((tempi[j - 1] + 2) * 100) / 100;
+        else tempi[j] = 0;
+      }
+      for (var z = 1; z < tempi.length; z++) if (tempi[z] < tempi[z - 1]) tempi[z] = tempi[z - 1];
+      return tempi;
+    }
+    if (btnImportaTempi && fileTempi) {
+      btnImportaTempi.addEventListener("click", function () { fileTempi.click(); });
+      fileTempi.addEventListener("change", function () {
+        var f = fileTempi.files && fileTempi.files[0];
+        if (!f || !kar.brano) return;
+        var lettore = new FileReader();
+        lettore.onload = function () {
+          var testo = String(lettore.result || "");
+          var nuovi = null;
+          try {
+            var d = JSON.parse(testo);
+            if (d && Array.isArray(d.tempi)) nuovi = d.tempi.map(function (x) { return typeof x === "number" ? x : parseFloat(x); });
+          } catch (e) { nuovi = null; }
+          if (!nuovi) nuovi = tempiDaTesto(testo, kar.righe);
+          if (nuovi && nuovi.length === kar.righe.length && nuovi.every(function (x) { return isFinite(x) && x >= 0; })) {
+            kar.tempi = nuovi;
+            salvaTempi();
+            kar.indice = -1;
+            aggiorna();
+            statoRegia("Tempi importati: " + nuovi.length + " righe. Restano su questo dispositivo finché non premi «Salva nel catalogo».");
+          } else {
+            statoRegia("File non valido: servono " + kar.righe.length + " tempi (JSON esportato dalla Regia o LRC con le stesse righe).");
+          }
+          fileTempi.value = "";
+        };
+        lettore.readAsText(f);
+      });
+    }
 
     kar.finestra.addEventListener("close", function () {
       if (kar.brano) posScrivi(kar.brano.id, kar.audio.currentTime);
@@ -1211,7 +1349,7 @@
     jb.giocando = true;
     jb.titolo.textContent = b.titolo;
     jb.stato.textContent = "in riproduzione · " + b.tipologia;
-    jb.audio.src = b.file_mp3;
+    jb.audio.src = fileAscolto(b);
     sessioneMedia(jb.audio, b, { avanti: function () { if (jb.attuale) registraStorico(jb.attuale); suonaProssimo(); } });
     jb.audio.volume = (parseInt(document.getElementById("jb-volume").value, 10) || 80) / 100;
     jb.audio.play().catch(function () {
@@ -1306,6 +1444,15 @@
   /* ===================================================================
      3b. Controllo sincrono dei tempi
      =================================================================== */
+  /* sillabe approssimate e durata stimata di una riga cantata (circa 0,3 s per sillaba) */
+  function sillabeRiga(r) {
+    var t = String(r || "").toLowerCase().replace(/[^a-zàèéìòù\s']/g, " ");
+    var n = 0;
+    t.split(/\s+/).forEach(function (w) { var m = w.match(/[aeiouàèéìòù]+/g); if (m) n += m.length; });
+    return Math.max(3, n);
+  }
+  function durataRiga(r) { return Math.min(8, Math.max(1.5, 0.3 * sillabeRiga(r))); }
+
   function tempiEffettivi(b) {
     var righe = spezzaTesto(b.testo);
     var manuali = tempiDi(b.id);
@@ -1327,8 +1474,12 @@
     var prevSung = -1;
     for (var k = 0; k < t.length; k++) {
       if (eSezione(righe[k])) continue;
-      if (prevSung >= 0 && t[k] - t[prevSung] > 6) {
-        problemi.push({ tipo: "ritardo", riga: k, testo: righe[k] || "", quando: t[k], gap: t[k] - t[prevSung] });
+      if (prevSung >= 0) {
+        // la pausa si misura dalla fine stimata della riga cantata prima
+        var finePrima = t[prevSung] + durataRiga(righe[prevSung]);
+        if (t[k] - finePrima > 6) {
+          problemi.push({ tipo: "ritardo", riga: k, testo: righe[k] || "", quando: t[k], gap: t[k] - finePrima });
+        }
       }
       prevSung = k;
     }
@@ -1376,7 +1527,7 @@
     });
     if (!totale) {
       var ok = document.createElement("p");
-      ok.textContent = "Tutto a posto: nessuna riga in ritardo oltre 6 secondi e nessuna riga fuori ordine.";
+      ok.textContent = "Tutto a posto: nessuna riga in ritardo oltre 6 secondi di pausa e nessuna riga fuori ordine.";
       corpo.appendChild(ok);
     }
     if (typeof finestra.showModal === "function") { if (!finestra.open) finestra.showModal(); }
@@ -1444,7 +1595,7 @@
     sg.indice = -1;
     sg.titolo.textContent = "Ascolta e segui · " + b.titolo;
     seguiDisegna();
-    sg.audio.src = b.file_mp3;
+    sg.audio.src = fileAscolto(b);
     sessioneMedia(sg.audio, b);
     sg.audio.play().catch(function () {});
     if (typeof sg.finestra.showModal === "function") { if (!sg.finestra.open) sg.finestra.showModal(); }
@@ -1574,6 +1725,8 @@
       if (copia) { copiaTesto(copia); return; }
       var stampa = ev.target.closest('[data-azione="stampa"]');
       if (stampa) { stampaTesto(stampa.getAttribute("data-id")); return; }
+      var offline = ev.target.closest('[data-azione="offline"]');
+      if (offline) { tieniOffline(offline); return; }
       var dl = ev.target.closest("[data-scarica]");
       if (dl) contaDownload(dl.getAttribute("data-id"));
     });

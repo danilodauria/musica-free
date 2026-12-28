@@ -1,7 +1,7 @@
 /* Musica Free — modalità offline semplice.
    Mette in cache la pagina, il catalogo, i font e i file già scaricati.
    Pagina e catalogo usano prima la rete; i file già visti restano in cache. */
-var CACHE = "musica-free-v3";
+var CACHE = "musica-free-v4";
 var BASE = self.registration.scope;
 var SHELL = [
   "./", "index.html", "app.js", "stile-extra.css", "catalogo.json", "fenice.svg",
@@ -21,7 +21,8 @@ self.addEventListener("install", function (event) {
 self.addEventListener("activate", function (event) {
   event.waitUntil(
     caches.keys().then(function (keys) {
-      return Promise.all(keys.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); }));
+      // pulisco solo le vecchie cache della versione; "musica-free-offline" resta (brani tenuti offline)
+      return Promise.all(keys.filter(function (k) { return k !== CACHE && k !== "musica-free-offline" && /^musica-free-v/.test(k); }).map(function (k) { return caches.delete(k); }));
     }).then(function () { return self.clients.claim(); })
   );
 });

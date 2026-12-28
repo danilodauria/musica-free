@@ -13,5 +13,28 @@
     { "src": "icona-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icona-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "icona-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    {
+      "name": "Karaoke",
+      "short_name": "Karaoke",
+      "description": "Apri il karaoke del primo brano",
+      "url": "./?azione=karaoke",
+      "icons": [{ "src": "icona-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Jukebox",
+      "short_name": "Jukebox",
+      "description": "Apri il jukebox",
+      "url": "./?azione=jukebox",
+      "icons": [{ "src": "icona-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Brano a caso",
+      "short_name": "A caso",
+      "description": "Scegli un brano a caso e apri il karaoke",
+      "url": "./?azione=caso",
+      "icons": [{ "src": "icona-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
   ]
 }
