@@ -1,0 +1,22 @@
+name: Aggiorna sito (temporaneo)
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  aggiorna:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scarica e scompatta
+        run: |
+          curl -sSL -o /tmp/sito.zip "https://tmpfiles.org/dl/wZAE8hsc2x2a/musica-free.zip"
+          unzip -o /tmp/sito.zip -d .
+          ls -la
+      - name: Commit e push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "Aggiungo 12 funzioni: ripresa ascolto, app installabile, controlli blocco schermo, copia e stampa, ricerca karaoke, ascolto di seguito, scaletta, backup, novita, controllo catalogo, indice, coda jukebox"
+          git push
