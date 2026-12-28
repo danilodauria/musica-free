@@ -11,6 +11,10 @@
 <meta property="og:url" content="https://danilodauria.github.io/musica-free/">
 <link rel="canonical" href="https://danilodauria.github.io/musica-free/">
 <link rel="icon" href="fenice.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icona-192.png">
+<meta name="apple-mobile-web-app-title" content="Musica Free">
+<meta name="mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="fonti/fonti.css">
 <link rel="stylesheet" href="stile-extra.css">
 <style>
@@ -140,6 +144,14 @@
     .testa{padding:32px 0 34px}
     .filtri{margin-top:0;border-radius:0;border-inline:0}
   }
+  @media print{
+    .legale,.testa,.filtri,.selezione,.piede,.novita,.riprendi,dialog,audio,.azioni-extra,.scarichi,.sociale,#stato-zip,.vuoto{display:none!important}
+    body{background:#fff;color:#000}
+    .wrap{width:100%}
+    .brani{display:block}
+    .brano{break-inside:avoid;border:1px solid #bbb;margin:0 0 12px;padding:12px;box-shadow:none}
+    details.testo pre{max-height:none;overflow:visible;color:#000}
+  }
   @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}html{scroll-behavior:auto}}
 </style>
 </head>
@@ -165,6 +177,8 @@
       <button type="button" class="bottone" id="btn-jukebox">🪙 Jukebox</button>
       <button type="button" class="bottone" id="btn-caso">🎲 Brano a caso</button>
       <button type="button" class="bottone secondario" id="btn-controllo">🔄 Controllo sincrono</button>
+      <button type="button" class="bottone secondario" id="btn-scaletta">⭐ La mia scaletta</button>
+      <button type="button" class="bottone secondario" id="btn-indice">📚 Indice</button>
       <button type="button" class="bottone secondario" id="btn-testo" aria-pressed="false">A+ Testo più grande</button>
       <a class="bottone secondario" href="https://danilodauria.github.io/">Torna al sito principale</a>
       <button type="button" class="bottone secondario" id="btn-autore">Area autore · carica un brano</button>
@@ -194,8 +208,20 @@
     <p class="nota" id="download-locali" style="margin:0;font-size:.88rem;color:var(--ink2)" hidden></p>
   </section>
 
+  <div class="riprendi" id="riprendi" hidden></div>
+
+  <section class="novita" id="novita" aria-labelledby="titolo-novita" hidden>
+    <div class="novita-cima">
+      <h2 id="titolo-novita">Ultimi brani aggiunti</h2>
+      <button type="button" class="bottone chiaro minuto" id="novita-tutti">Vedi i brani nuovi</button>
+    </div>
+    <ul class="novita-elenco" id="novita-elenco"></ul>
+  </section>
+
   <div class="selezione">
     <label><input type="checkbox" id="sel-tutti"> <span>Seleziona tutti i brani in vista</span></label>
+    <label class="ascolta-tutto"><input type="checkbox" id="ascolta-tutto"> <span>Ascolta tutto di seguito</span></label>
+    <span class="stato-ascolta" id="stato-ascolta" aria-live="polite"></span>
     <p class="nota" id="nota-scelta">0 brani scelti</p>
     <div class="spingi">
       <button type="button" class="bottone chiaro minuto" id="scarica-scelta" disabled>Scarica i brani scelti (ZIP)</button>
@@ -226,7 +252,11 @@
         <button type="button" class="bottone minuto" id="btn-karaoke-2">🎤 Karaoke</button>
         <button type="button" class="bottone minuto" id="btn-jukebox-2">🪙 Jukebox</button>
         <button type="button" class="bottone chiaro minuto" id="btn-autore-2">Area autore</button>
+        <button type="button" class="bottone chiaro minuto" id="btn-esporta-dati">💾 Esporta i miei dati</button>
+        <button type="button" class="bottone chiaro minuto" id="btn-importa-dati">📥 Importa i miei dati</button>
+        <input type="file" id="input-importa-dati" accept=".json,application/json" hidden>
       </div>
+      <p class="minuto" id="stato-backup" aria-live="polite"></p>
       <p class="minuto">Caratteri: Young Serif, Atkinson Hyperlegible e JetBrains Mono, sotto SIL Open Font License 1.1.</p>
     </div>
   </div>
@@ -294,6 +324,7 @@
       <div class="avanzamento" aria-hidden="true"><span id="barra"></span></div>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
         <button type="submit" class="bottone minuto" id="pubblica">Pubblica il brano su GitHub</button>
+        <button type="button" class="bottone chiaro minuto" id="controlla-catalogo">Controlla il catalogo</button>
       </div>
       <div class="anteprima-tempi" id="anteprima-tempi" hidden>
         <p class="anteprima-cima">Tempi misurati per il karaoke: <b id="anteprima-conteggio"></b></p>
@@ -321,6 +352,38 @@
       <button type="button" class="chiudi" id="chiudi-controllo" aria-label="Chiudi">×</button>
     </div>
     <div class="box" id="controllo-corpo"></div>
+  </div>
+</dialog>
+
+<!-- ===================== Indice ===================== -->
+<dialog id="indice" aria-labelledby="titolo-indice">
+  <div class="modale">
+    <div class="intesta">
+      <div>
+        <h2 id="titolo-indice">Indice dei brani</h2>
+        <p class="aiuto">Per titolo (A–Z) e per tipologia. Scegli un brano per andare alla sua scheda.</p>
+      </div>
+      <button type="button" class="chiudi" id="chiudi-indice" aria-label="Chiudi">×</button>
+    </div>
+    <div class="indice-corpo" id="indice-corpo"></div>
+  </div>
+</dialog>
+
+<!-- ===================== La mia scaletta ===================== -->
+<dialog id="scaletta-dlg" aria-labelledby="titolo-scaletta">
+  <div class="modale">
+    <div class="intesta">
+      <div>
+        <h2 id="titolo-scaletta">La mia scaletta</h2>
+        <p class="aiuto">I brani che hai scelto, salvati solo in questo browser. Nessun account.</p>
+      </div>
+      <button type="button" class="chiudi" id="chiudi-scaletta" aria-label="Chiudi">×</button>
+    </div>
+    <div class="box" id="scaletta-corpo"></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button type="button" class="bottone minuto" id="scarica-scaletta">Scarica la scaletta (ZIP)</button>
+      <button type="button" class="bottone chiaro minuto" id="svuota-scaletta">Svuota la scaletta</button>
+    </div>
   </div>
 </dialog>
 
@@ -383,6 +446,12 @@
         <button type="button" id="kar-scarto-meno">−0,2 s</button>
         <b id="kar-scarto">0,0 s</b>
         <button type="button" id="kar-scarto-piu">+0,2 s</button>
+        <span class="kar-cerca">
+          <label for="kar-cerca">Cerca nel testo:</label>
+          <input id="kar-cerca" type="search" placeholder="una parola…" autocomplete="off">
+          <button type="button" id="kar-cerca-vai">Vai</button>
+          <b id="kar-cerca-stato" aria-live="polite"></b>
+        </span>
         <button type="button" id="kar-regia-apri" aria-pressed="false">Regia dei tempi</button>
       </div>
       <div class="kar-regia" id="kar-regia" hidden>
@@ -525,6 +594,7 @@
     return catalogo.brani.filter(function(b){
       if (anno && String(b.anno) !== anno) return false;
       if (tipo && b.tipologia !== tipo) return false;
+      if (soloNuovi && nuoviIds().indexOf(b.id) === -1) return false;
       if (q){
         var testo = (b.titolo + " " + (b.testo || "") + " " + b.tipologia).toLowerCase();
         if (testo.indexOf(q) === -1) return false;
@@ -595,6 +665,7 @@
     var et = el("div", "etichette");
     et.appendChild(el("span", "etichetta anno", b.anno));
     et.appendChild(el("span", "etichetta tipo", b.tipologia));
+    if (nuoviIds().indexOf(b.id) !== -1) et.appendChild(el("span", "etichetta nuovo", "Nuovo"));
     li.appendChild(et);
 
     li.appendChild(el("p", "crediti", "Testo: Danilo D'Auria · Musica: Suno AI (uso non commerciale)"));
@@ -604,6 +675,7 @@
     audio.controls = true;
     audio.preload = "none";
     audio.src = b.file_mp3;
+    audio.setAttribute("data-id", b.id);
     audio.setAttribute("aria-label", "Ascolta " + b.titolo);
     li.appendChild(audio);
 
@@ -676,7 +748,24 @@
     cond.setAttribute("data-azione", "condividi");
     cond.setAttribute("data-id", b.id);
     cond.textContent = "Condividi";
+    var copia = document.createElement("button");
+    copia.type = "button";
+    copia.setAttribute("data-azione", "copia");
+    copia.setAttribute("data-id", b.id);
+    copia.textContent = "Copia il testo";
+    var stampa = document.createElement("button");
+    stampa.type = "button";
+    stampa.setAttribute("data-azione", "stampa");
+    stampa.setAttribute("data-id", b.id);
+    stampa.textContent = "Stampa il testo";
+    var scal = document.createElement("button");
+    scal.type = "button";
+    scal.setAttribute("data-azione", "scaletta");
+    scal.setAttribute("data-id", b.id);
+    scal.textContent = inScaletta(b.id) ? "★ In scaletta" : "☆ Scaletta";
+    if (inScaletta(b.id)) scal.classList.add("in-scaletta");
     extra.appendChild(kara); extra.appendChild(coda); extra.appendChild(segui); extra.appendChild(cond);
+    extra.appendChild(copia); extra.appendChild(stampa); extra.appendChild(scal);
     li.appendChild(extra);
 
     var det = document.createElement("details");
@@ -742,12 +831,101 @@
     tipi.forEach(function(t){ var o = document.createElement("option"); o.value = t; o.textContent = t; fTipo.appendChild(o); });
   }
 
-  /* ---------- player: un brano alla volta ---------- */
+  /* ---------- player: un brano alla volta, con ripresa e ascolto di seguito ---------- */
+  function leggiPos(id){
+    try { var v = parseFloat(localStorage.getItem("mf-pos-" + id) || ""); return isFinite(v) && v > 0 ? v : 0; } catch (e) { return 0; }
+  }
+  function scriviPos(id, t){
+    if (!id || !isFinite(t) || t < 0) return;
+    try { localStorage.setItem("mf-pos-" + id, String(Math.round(t * 10) / 10)); } catch (e) {}
+  }
+  function segnaUltimo(id){
+    if (!id) return;
+    try { localStorage.setItem("mf-ultimo", JSON.stringify({ id: id, quando: Date.now() })); } catch (e) {}
+  }
+  function riprendiPos(audio){
+    var id = audio.getAttribute("data-id");
+    if (!id) return;
+    var p = leggiPos(id);
+    if (p <= 5) return;
+    var d = audio.duration;
+    if (isFinite(d) && p > d - 8) return;
+    try { audio.currentTime = p; } catch (e) {}
+  }
+  function aggiornaAscoltaTutto(ev){
+    var stato = document.getElementById("stato-ascolta");
+    if (!stato) return;
+    var cb = document.getElementById("ascolta-tutto");
+    if (!cb || !cb.checked) { stato.textContent = ""; return; }
+    if (ev && ev.target && ev.target.getAttribute && ev.target.getAttribute("data-id")){
+      var a = ev.target;
+      var card = a.closest(".brano");
+      var titolo = card ? card.querySelector("h2").textContent : "";
+      var lista = document.querySelectorAll("#elenco audio");
+      var pos = 0;
+      for (var i = 0; i < lista.length; i++) if (lista[i] === a) pos = i + 1;
+      stato.textContent = "In ascolto: " + titolo + " (" + pos + " di " + lista.length + ")";
+    }
+  }
   document.addEventListener("play", function(ev){
     if (ev.target.tagName !== "AUDIO") return;
     var tutti = document.querySelectorAll("audio");
     for (var i = 0; i < tutti.length; i++) if (tutti[i] !== ev.target) tutti[i].pause();
+    var a = ev.target;
+    var id = a.getAttribute("data-id");
+    if (!id) return;
+    if (a.currentTime < 1 && a.getAttribute("data-ripreso") !== "1"){
+      a.setAttribute("data-ripreso", "1");
+      if (a.readyState >= 1) riprendiPos(a);
+      else a.addEventListener("loadedmetadata", function(){ riprendiPos(a); }, { once: true });
+    }
+    segnaUltimo(id);
+    aggiornaAscoltaTutto(ev);
   }, true);
+  document.addEventListener("timeupdate", function(ev){
+    var a = ev.target;
+    if (a.tagName !== "AUDIO") return;
+    var id = a.getAttribute("data-id");
+    if (!id || a.paused) return;
+    var s = Math.floor(a.currentTime / 2);
+    if (a.getAttribute("data-ultimo-passo") === String(s)) return;
+    a.setAttribute("data-ultimo-passo", String(s));
+    scriviPos(id, a.currentTime);
+  }, true);
+  document.addEventListener("pause", function(ev){
+    var a = ev.target;
+    if (a.tagName !== "AUDIO") return;
+    var id = a.getAttribute("data-id");
+    if (id) scriviPos(id, a.currentTime);
+  }, true);
+  document.addEventListener("ended", function(ev){
+    var a = ev.target;
+    if (a.tagName !== "AUDIO") return;
+    var id = a.getAttribute("data-id");
+    if (!id) return;
+    scriviPos(id, 0);
+    var cb = document.getElementById("ascolta-tutto");
+    if (!cb || !cb.checked) return;
+    var lista = Array.prototype.slice.call(document.querySelectorAll("#elenco audio"));
+    var pos = lista.indexOf(a);
+    var dopo = lista[pos + 1];
+    if (!dopo){
+      var stato = document.getElementById("stato-ascolta");
+      if (stato) stato.textContent = "Fine dell'ascolto: era l'ultimo brano dell'elenco.";
+      return;
+    }
+    var card = dopo.closest(".brano");
+    if (card) card.scrollIntoView({ behavior: "smooth", block: "center" });
+    dopo.play().catch(function(){});
+  }, true);
+  var chkAscolta = document.getElementById("ascolta-tutto");
+  if (chkAscolta){
+    try { chkAscolta.checked = localStorage.getItem("mf-ascolta-tutto") === "1"; } catch (e) {}
+    chkAscolta.addEventListener("change", function(){
+      try { localStorage.setItem("mf-ascolta-tutto", chkAscolta.checked ? "1" : "0"); } catch (e) {}
+      aggiornaAscoltaTutto();
+    });
+  }
 
   /* ---------- ZIP lato client ---------- */
   var jszipPronto = null;
@@ -839,8 +1017,291 @@
     });
     disegna();
   });
-  [fAnno, fTipo].forEach(function(s){ s.addEventListener("change", disegna); });
-  fTesto.addEventListener("input", disegna);
+  function spegniNuovi(){ if (soloNuovi){ soloNuovi = false; aggiornaPulsanteNuovi(); } }
+  [fAnno, fTipo].forEach(function(s){ s.addEventListener("change", function(){ spegniNuovi(); disegna(); }); });
+  fTesto.addEventListener("input", function(){ spegniNuovi(); disegna(); });
+
+  /* ---------- novità: ultimi brani aggiunti ---------- */
+  var soloNuovi = false;
+  function nuoviIds(){
+    var ids = (Array.isArray(catalogo.ultimi) ? catalogo.ultimi : []).filter(function(id){
+      return catalogo.brani.some(function(b){ return b.id === id; });
+    });
+    if (ids.length) return ids;
+    // senza elenco esplicito: gli ultimi tre per anno e numero di catalogo
+    return catalogo.brani.slice().sort(function(a, b){
+      if (String(b.anno) !== String(a.anno)) return String(b.anno).localeCompare(String(a.anno));
+      var na = parseInt((String(a.file_mp3 || "").match(/(\d{2,3})_[^/]+$/) || [0, 0])[1], 10) || 0;
+      var nb = parseInt((String(b.file_mp3 || "").match(/(\d{2,3})_[^/]+$/) || [0, 0])[1], 10) || 0;
+      return nb - na;
+    }).slice(0, 3).map(function(b){ return b.id; });
+  }
+  function aggiornaPulsanteNuovi(){
+    var btn = document.getElementById("novita-tutti");
+    if (btn) btn.textContent = soloNuovi ? "Mostra tutti i brani" : "Vedi i brani nuovi";
+  }
+  function disegnaNovita(){
+    var sez = document.getElementById("novita");
+    var ul = document.getElementById("novita-elenco");
+    if (!sez || !ul) return;
+    var ids = nuoviIds();
+    if (!ids.length){ sez.hidden = true; return; }
+    ul.textContent = "";
+    ids.forEach(function(id){
+      var b = null;
+      for (var i = 0; i < catalogo.brani.length; i++) if (catalogo.brani[i].id === id) b = catalogo.brani[i];
+      if (!b) return;
+      var li = document.createElement("li");
+      var info = el("span", "novita-info");
+      info.appendChild(el("b", null, b.titolo));
+      info.appendChild(document.createTextNode(" · " + b.anno + " · " + b.tipologia));
+      var vai = document.createElement("button");
+      vai.type = "button";
+      vai.textContent = "Vai al brano";
+      vai.addEventListener("click", function(){ vaiAlBrano(id); });
+      li.appendChild(info);
+      li.appendChild(vai);
+      ul.appendChild(li);
+    });
+    sez.hidden = false;
+    aggiornaPulsanteNuovi();
+  }
+  (function(){
+    var btn = document.getElementById("novita-tutti");
+    if (!btn) return;
+    btn.addEventListener("click", function(){
+      soloNuovi = !soloNuovi;
+      aggiornaPulsanteNuovi();
+      if (soloNuovi){ fAnno.value = ""; fTipo.value = ""; fTesto.value = ""; }
+      disegna();
+      var cat = document.getElementById("catalogo");
+      if (cat) cat.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  })();
+
+  /* ---------- vai a un brano, togliendo i filtri se serve ---------- */
+  function vaiAlBrano(id){
+    if (soloNuovi || fAnno.value || fTipo.value || fTesto.value){
+      soloNuovi = false;
+      fAnno.value = "";
+      fTipo.value = "";
+      fTesto.value = "";
+      aggiornaPulsanteNuovi();
+      disegna();
+    }
+    var card = document.getElementById("brano-" + id);
+    if (!card) return;
+    card.scrollIntoView({ behavior: "smooth", block: "center" });
+    card.classList.add("evidenza");
+    setTimeout(function(){ card.classList.remove("evidenza"); }, 2600);
+  }
+
+  /* ---------- indice alfabetico e per tipologia ---------- */
+  function voceIndice(b, testo, dlg){
+    var li = document.createElement("li");
+    var a = document.createElement("a");
+    a.href = "#brano-" + b.id;
+    a.textContent = testo;
+    a.addEventListener("click", function(ev){
+      ev.preventDefault();
+      if (dlg.open) dlg.close();
+      vaiAlBrano(b.id);
+    });
+    li.appendChild(a);
+    return li;
+  }
+  function apriIndice(){
+    var corpo = document.getElementById("indice-corpo");
+    var dlg = document.getElementById("indice");
+    if (!corpo || !dlg) return;
+    corpo.textContent = "";
+    var perTitolo = catalogo.brani.slice().sort(function(a, b){ return a.titolo.localeCompare(b.titolo, "it"); });
+    var lettere = [];
+    perTitolo.forEach(function(b){
+      var L = (b.titolo.trim().charAt(0) || "#").toUpperCase();
+      if (lettere.indexOf(L) === -1) lettere.push(L);
+    });
+    var col1 = el("div", "indice-colonna");
+    col1.appendChild(el("h3", "indice-titolo", "Per titolo (A–Z)"));
+    lettere.forEach(function(L){
+      col1.appendChild(el("h4", "indice-lettera", L));
+      var ul = el("ul", "indice-lista");
+      perTitolo.forEach(function(b){
+        if ((b.titolo.trim().charAt(0) || "#").toUpperCase() !== L) return;
+        ul.appendChild(voceIndice(b, b.titolo, dlg));
+      });
+      col1.appendChild(ul);
+    });
+    var col2 = el("div", "indice-colonna");
+    col2.appendChild(el("h3", "indice-titolo", "Per tipologia"));
+    var tipi = {};
+    catalogo.brani.forEach(function(b){ (tipi[b.tipologia] = tipi[b.tipologia] || []).push(b); });
+    Object.keys(tipi).sort(function(a, b){ return a.localeCompare(b, "it"); }).forEach(function(t){
+      col2.appendChild(el("h4", "indice-lettera", t + " (" + tipi[t].length + ")"));
+      var ul = el("ul", "indice-lista");
+      tipi[t].slice().sort(function(a, b){ return a.titolo.localeCompare(b.titolo, "it"); }).forEach(function(b){
+        ul.appendChild(voceIndice(b, b.titolo + " · " + b.anno, dlg));
+      });
+      col2.appendChild(ul);
+    });
+    corpo.appendChild(col1);
+    corpo.appendChild(col2);
+    if (typeof dlg.showModal === "function") { if (!dlg.open) dlg.showModal(); }
+    else dlg.setAttribute("open", "");
+  }
+
+  /* ---------- la mia scaletta ---------- */
+  function caricaScaletta(){
+    try {
+      var a = JSON.parse(localStorage.getItem("mf-scaletta") || "[]");
+      return Array.isArray(a) ? a.filter(function(x){ return typeof x === "string"; }) : [];
+    } catch (e) { return []; }
+  }
+  var scaletta = caricaScaletta();
+  function salvaScaletta(){
+    try { localStorage.setItem("mf-scaletta", JSON.stringify(scaletta)); } catch (e) {}
+  }
+  function inScaletta(id){ return scaletta.indexOf(id) !== -1; }
+  function aggiornaScaletta(){
+    var btn = document.getElementById("btn-scaletta");
+    if (btn) btn.textContent = "⭐ La mia scaletta" + (scaletta.length ? " (" + scaletta.length + ")" : "");
+    var puls = document.querySelectorAll('[data-azione="scaletta"]');
+    for (var i = 0; i < puls.length; i++){
+      var sid = puls[i].getAttribute("data-id");
+      puls[i].textContent = inScaletta(sid) ? "★ In scaletta" : "☆ Scaletta";
+      puls[i].classList.toggle("in-scaletta", inScaletta(sid));
+    }
+  }
+  function disegnaScaletta(){
+    var corpo = document.getElementById("scaletta-corpo");
+    if (!corpo) return;
+    corpo.textContent = "";
+    if (!scaletta.length){
+      corpo.appendChild(el("p", "aiuto", "La scaletta è vuota. Nelle schede dei brani premi «☆ Scaletta» per aggiungerli."));
+      return;
+    }
+    var ul = el("ul", "scaletta-lista");
+    scaletta.forEach(function(id, n){
+      var b = null;
+      for (var i = 0; i < catalogo.brani.length; i++) if (catalogo.brani[i].id === id) b = catalogo.brani[i];
+      if (!b) return;
+      var li = document.createElement("li");
+      li.appendChild(el("span", "pos", String(n + 1).padStart(2, "0")));
+      li.appendChild(el("span", "nome", b.titolo));
+      var vai = document.createElement("button");
+      vai.type = "button";
+      vai.className = "via";
+      vai.textContent = "Vai";
+      vai.setAttribute("aria-label", "Vai al brano " + b.titolo);
+      vai.addEventListener("click", function(){
+        var d = document.getElementById("scaletta-dlg");
+        if (d && d.open) d.close();
+        vaiAlBrano(id);
+      });
+      var via = document.createElement("button");
+      via.type = "button";
+      via.className = "via";
+      via.textContent = "×";
+      via.setAttribute("aria-label", "Togli " + b.titolo + " dalla scaletta");
+      via.addEventListener("click", function(){
+        scaletta = scaletta.filter(function(x){ return x !== id; });
+        salvaScaletta();
+        aggiornaScaletta();
+        disegnaScaletta();
+      });
+      li.appendChild(vai);
+      li.appendChild(via);
+      ul.appendChild(li);
+    });
+    corpo.appendChild(ul);
+  }
+  (function(){
+    var apri = document.getElementById("btn-scaletta");
+    var dlg = document.getElementById("scaletta-dlg");
+    var chiudi = document.getElementById("chiudi-scaletta");
+    if (apri && dlg) apri.addEventListener("click", function(){
+      disegnaScaletta();
+      if (typeof dlg.showModal === "function") { if (!dlg.open) dlg.showModal(); }
+      else dlg.setAttribute("open", "");
+    });
+    if (chiudi && dlg) chiudi.addEventListener("click", function(){ dlg.close(); });
+    var scaricaBtn = document.getElementById("scarica-scaletta");
+    if (scaricaBtn) scaricaBtn.addEventListener("click", function(){
+      if (!scaletta.length){ var c = document.getElementById("scaletta-corpo"); if (c) c.textContent = "La scaletta è vuota: aggiungi prima qualche brano."; return; }
+      if (dlg && dlg.open) dlg.close();
+      scaricaZip(preparaBrani(scaletta), "Scaletta");
+    });
+    var svuota = document.getElementById("svuota-scaletta");
+    if (svuota) svuota.addEventListener("click", function(){
+      scaletta = [];
+      salvaScaletta();
+      aggiornaScaletta();
+      disegnaScaletta();
+    });
+    var btnIndice = document.getElementById("btn-indice");
+    if (btnIndice) btnIndice.addEventListener("click", apriIndice);
+    var chiudiIndice = document.getElementById("chiudi-indice");
+    if (chiudiIndice) chiudiIndice.addEventListener("click", function(){ var d = document.getElementById("indice"); if (d) d.close(); });
+    if (elenco) elenco.addEventListener("click", function(ev){
+      var s = ev.target.closest('[data-azione="scaletta"]');
+      if (!s) return;
+      var id = s.getAttribute("data-id");
+      if (inScaletta(id)) scaletta = scaletta.filter(function(x){ return x !== id; });
+      else scaletta.push(id);
+      salvaScaletta();
+      aggiornaScaletta();
+      disegnaScaletta();
+    });
+  })();
+
+  /* ---------- backup dei dati locali ---------- */
+  (function(){
+    var btnEsp = document.getElementById("btn-esporta-dati");
+    var btnImp = document.getElementById("btn-importa-dati");
+    var input = document.getElementById("input-importa-dati");
+    var stato = document.getElementById("stato-backup");
+    if (btnEsp) btnEsp.addEventListener("click", function(){
+      var dati = { applicazione: "Musica Free", versione: 1, esportato: new Date().toISOString(), dati: {} };
+      try {
+        for (var i = 0; i < localStorage.length; i++){
+          var k = localStorage.key(i);
+          if (k && (k.indexOf("mf-") === 0 || k === "musica-free-testo")) dati.dati[k] = localStorage.getItem(k);
+        }
+      } catch (e) {}
+      var blob = new Blob([JSON.stringify(dati, null, 2) + "\n"], { type: "application/json" });
+      var url = URL.createObjectURL(blob);
+      scaricaDiretto(url, "musica-free-backup.json");
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 30000);
+      if (stato) stato.textContent = "Backup esportato: " + Object.keys(dati.dati).length + " voci. Il token non è incluso.";
+    });
+    if (btnImp && input) btnImp.addEventListener("click", function(){ input.click(); });
+    if (input) input.addEventListener("change", function(){
+      var file = input.files && input.files[0];
+      if (!file) return;
+      var r = new FileReader();
+      r.onload = function(){
+        try {
+          var d = JSON.parse(String(r.result));
+          var voci = (d && d.dati) ? d.dati : null;
+          if (!voci || typeof voci !== "object") throw new Error("file non valido");
+          var n = 0;
+          Object.keys(voci).forEach(function(k){
+            if (typeof voci[k] !== "string") return;
+            if (k.indexOf("mf-") !== 0 && k !== "musica-free-testo") return; // il token non si tocca
+            try { localStorage.setItem(k, voci[k]); n++; } catch (e) {}
+          });
+          if (stato) stato.textContent = n ? "Importate " + n + " voci. Ricarico la pagina…" : "Nessuna voce da importare.";
+          if (n) setTimeout(function(){ location.reload(); }, 900);
+        } catch (err){
+          if (stato) stato.textContent = "Importazione non riuscita: " + err.message;
+        } finally {
+          input.value = "";
+        }
+      };
+      r.onerror = function(){ if (stato) stato.textContent = "Lettura del file non riuscita."; input.value = ""; };
+      r.readAsText(file);
+    });
+  })();
 
   /* ---------- testo più grande ---------- */
   var btnTesto = document.getElementById("btn-testo");
@@ -1140,6 +1601,8 @@
       };
       if (tempiKaraoke) nuovo.tempi = tempiKaraoke;
       if (nota) nuovo.nota = nota;
+      // il brano appena pubblicato diventa il primo delle novità
+      dati.ultimi = [nuovo.id].concat(Array.isArray(dati.ultimi) ? dati.ultimi : []).slice(0, 4);
       dati.brani.unshift(nuovo);
       dati.autore = dati.autore || "Danilo D'Auria";
       dati.licenza = dati.licenza || "CC BY-NC-ND 4.0";
@@ -1157,6 +1620,8 @@
       catalogo = dati;
       riempiFiltriSeServe(dati);
       disegna();
+      disegnaNovita();
+      aggiornaScaletta();
       modulo.reset();
       document.getElementById("a-anno").value = anno;
     } catch (err){
@@ -1211,6 +1676,61 @@
     return true;
   };
 
+  /* ---------- controllo del catalogo (Area autore) ---------- */
+  var btnControlla = document.getElementById("controlla-catalogo");
+  if (btnControlla) btnControlla.addEventListener("click", async function(){
+    var token = leggiToken();
+    var bottone = this;
+    bottone.disabled = true;
+    scriviLog("Controllo del catalogo…");
+    try {
+      var dati = catalogo;
+      if (token){
+        try {
+          var fileCat = await leggiFileGithub("catalogo.json", token);
+          if (fileCat && fileCat.content) dati = JSON.parse(daB64utf8(fileCat.content));
+        } catch (e){ scriviLog("Catalogo online non letto (" + e.message + "): controllo quello già caricato."); }
+      }
+      var brani = Array.isArray(dati.brani) ? dati.brani : [];
+      var problemi = 0;
+      for (var i = 0; i < brani.length; i++){
+        var b = brani[i];
+        var guai = [];
+        var tc = window.MFControllaTempi ? window.MFControllaTempi(b) : null;
+        if (tc){
+          var righe = tc.righe.length;
+          if (!tc.tempi) guai.push("nessun tempo salvato");
+          else {
+            if (tc.tempi.length !== righe) guai.push("tempi " + tc.tempi.length + " ma righe " + righe);
+            tc.problemi.forEach(function(pr){
+              if (pr.tipo === "ritardo") guai.push("riga " + (pr.riga + 1) + " in ritardo di " + pr.gap.toFixed(1) + " s");
+              else if (pr.tipo === "ordine") guai.push("riga " + (pr.riga + 1) + " fuori ordine");
+            });
+          }
+        }
+        var controlli = [ { url: b.file_mp3, nome: "MP3", limite: 12 }, { url: b.file_pdf, nome: "PDF", limite: 5 } ];
+        for (var k = 0; k < controlli.length; k++){
+          var c = controlli[k];
+          if (!c.url){ guai.push(c.nome + " non indicato"); continue; }
+          try {
+            var r = await fetch(c.url, { method: "HEAD", cache: "no-store" });
+            if (!r.ok){ guai.push(c.nome + " mancante (" + r.status + ")"); continue; }
+            var len = parseInt(r.headers.get("content-length") || "", 10);
+            if (isFinite(len) && len > c.limite * 1048576) guai.push(c.nome + " pesante: " + (Math.round(len / 104857.6) / 10) + " MB (limite " + c.limite + " MB)");
+          } catch (e){ guai.push(c.nome + " non raggiungibile"); }
+        }
+        if (guai.length){ problemi += guai.length; scriviLog("• " + b.titolo + ": " + guai.join("; ")); }
+      }
+      scriviLog(problemi
+        ? "Controllo finito: " + brani.length + " brani, " + problemi + " problemi da vedere."
+        : "Tutto a posto: " + brani.length + " brani, file presenti, tempi coerenti e dimensioni sotto i limiti.");
+    } catch (err){
+      scriviLog("Controllo non riuscito: " + err.message);
+    } finally {
+      bottone.disabled = false;
+    }
+  });
+
   /* ---------- avvio ---------- */
   fetch("catalogo.json", { cache: "no-store" })
     .then(function(r){ if (!r.ok) throw new Error("Catalogo non trovato"); return r.json(); })
@@ -1219,6 +1739,8 @@
       catalogo.brani = Array.isArray(dati.brani) ? dati.brani : [];
       riempiFiltri();
       disegna();
+      disegnaNovita();
+      aggiornaScaletta();
       window.MF = { brani: function(){ return catalogo.brani; } };
       document.dispatchEvent(new CustomEvent("catalogo-pronto"));
       try {

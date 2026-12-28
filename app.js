@@ -32,6 +32,61 @@
     try { localStorage.setItem(chiave, valore); } catch (e) {}
   }
 
+  /* --- memoria del punto di ascolto: si riprende da dove si era rimasti --- */
+  function posLeggi(id) {
+    var v = parseFloat(leggi("mf-pos-" + id, ""));
+    return isFinite(v) && v > 0 ? v : 0;
+  }
+  function posScrivi(id, t) {
+    if (!id || !isFinite(t) || t < 0) return;
+    scrivi("mf-pos-" + id, String(Math.round(t * 10) / 10));
+  }
+  function ultimoScrivi(id) {
+    if (!id) return;
+    scrivi("mf-ultimo", JSON.stringify({ id: id, quando: Date.now() }));
+  }
+  function ultimoLeggi() {
+    try { var d = JSON.parse(leggi("mf-ultimo", "")); return (d && d.id) ? d : null; } catch (e) { return null; }
+  }
+
+  /* --- controlli sul blocco schermo del telefono (Media Session) --- */
+  function sessioneMedia(audio, brano, extra) {
+    if (!("mediaSession" in navigator) || !brano) return;
+    try {
+      if (typeof window.MediaMetadata === "function") {
+        navigator.mediaSession.metadata = new window.MediaMetadata({
+          title: brano.titolo,
+          artist: "Danilo D'Auria",
+          album: "Musica Free " + (brano.anno || ""),
+          artwork: [
+            { src: "icona-192.png", sizes: "192x192", type: "image/png" },
+            { src: "icona-512.png", sizes: "512x512", type: "image/png" }
+          ]
+        });
+      }
+      navigator.mediaSession.setActionHandler("play", function () { audio.play().catch(function () {}); });
+      navigator.mediaSession.setActionHandler("pause", function () { audio.pause(); });
+      navigator.mediaSession.setActionHandler("seekto", function (d) {
+        if (d && typeof d.seekTime === "number") audio.currentTime = d.seekTime;
+      });
+      navigator.mediaSession.setActionHandler("previoustrack", (extra && extra.indietro) ? extra.indietro : null);
+      navigator.mediaSession.setActionHandler("nexttrack", (extra && extra.avanti) ? extra.avanti : null);
+    } catch (e) {}
+  }
+  function posizioneMedia(audio) {
+    if (!("mediaSession" in navigator) || !navigator.mediaSession.setPositionState) return;
+    try {
+      var d = audio.duration;
+      if (isFinite(d) && d > 0) {
+        navigator.mediaSession.setPositionState({
+          duration: d,
+          position: Math.min(d, Math.max(0, audio.currentTime)),
+          playbackRate: audio.playbackRate || 1
+        });
+      }
+    } catch (e) {}
+  }
+
   /* ===================================================================
      1. Contatori anonimi: like e download
      =================================================================== */
@@ -537,6 +592,7 @@
     kar.riga.textContent = kar.righe[corrente] || "";
     kar.dopo.textContent = (dopo < kar.righe.length) ? kar.righe[dopo] : "Fine del brano";
     kar.riga.classList.toggle("segnata", kar.inRegia);
+    kar.riga.classList.remove("trovata");
   }
 
   function eSezione(r) {
@@ -605,6 +661,10 @@
     kar.riga.textContent = "Carico il brano…";
     kar.prima.textContent = "";
     kar.dopo.textContent = "";
+    sessioneMedia(kar.audio, b, {
+      indietro: function () { branoVicino(-1); },
+      avanti: function () { branoVicino(1); }
+    });
     kar.audio.load();
     aggiornaPulsante();
     if (kar.giro) cancelAnimationFrame(kar.giro);
@@ -652,21 +712,49 @@
 
   function collegaKaraoke() {
     if (!kar.finestra) return;
+    var ultimoPassoPos = -1;
 
     kar.audio.addEventListener("loadedmetadata", function () {
       preparaTempi();
       kar.indice = -1;
+      // riprendo dal punto in cui ci si era fermati, se non è quasi all'inizio o alla fine
+      if (kar.brano) {
+        var punto = posLeggi(kar.brano.id);
+        var durata = durataNota();
+        if (punto > 5 && (!durata || punto < durata - 8)) {
+          try { kar.audio.currentTime = punto; } catch (e) {}
+        }
+      }
       aggiorna();
       if (kar.durata) kar.durata.textContent = secondi(durataNota());
     });
-    kar.audio.addEventListener("play", function () { aggiornaPulsante(); });
-    kar.audio.addEventListener("pause", function () { aggiornaPulsante(); });
-    kar.audio.addEventListener("ended", function () { aggiornaPulsante(); });
+    kar.audio.addEventListener("play", function () {
+      aggiornaPulsante();
+      if (kar.brano) ultimoScrivi(kar.brano.id);
+    });
+    kar.audio.addEventListener("timeupdate", function () {
+      if (!kar.brano) return;
+      var s = Math.floor(kar.audio.currentTime / 2);
+      if (s !== ultimoPassoPos) {
+        ultimoPassoPos = s;
+        posScrivi(kar.brano.id, kar.audio.currentTime);
+      }
+      posizioneMedia(kar.audio);
+    });
+    kar.audio.addEventListener("pause", function () {
+      aggiornaPulsante();
+      if (kar.brano) posScrivi(kar.brano.id, kar.audio.currentTime);
+    });
+    kar.audio.addEventListener("ended", function () {
+      aggiornaPulsante();
+      if (kar.brano) posScrivi(kar.brano.id, 0);
+    });
 
     kar.avvia.addEventListener("click", parti);
     document.getElementById("kar-chiudi").addEventListener("click", chiudiKaraoke);
     document.getElementById("kar-inizio").addEventListener("click", function () {
       kar.audio.currentTime = 0;
+      if (kar.brano) posScrivi(kar.brano.id, 0);
       kar.indice = -1;
       aggiorna();
     });
@@ -774,6 +862,7 @@
     });
 
     kar.finestra.addEventListener("close", function () {
+      if (kar.brano) posScrivi(kar.brano.id, kar.audio.currentTime);
       kar.audio.pause();
       if (kar.giro) cancelAnimationFrame(kar.giro);
       kar.giro = null;
@@ -788,6 +877,54 @@
       // Esc chiude solo il solo testo e lascia aperto il karaoke
       st.finestra.addEventListener("cancel", function (ev) { ev.preventDefault(); chiudiSoloTesto(); });
     }
+
+    // ricerca dentro il testo: salta alla riga che contiene la parola
+    var cerca = document.getElementById("kar-cerca");
+    var cercaBtn = document.getElementById("kar-cerca-vai");
+    var cercaStato = document.getElementById("kar-cerca-stato");
+    function righeCheTrovano(q) {
+      var trov = [];
+      var basso = String(q || "").toLowerCase();
+      if (!basso) return trov;
+      for (var i = 0; i < kar.righe.length; i++) {
+        if (eSezione(kar.righe[i])) continue;
+        if (kar.righe[i].toLowerCase().indexOf(basso) !== -1) trov.push(i);
+      }
+      return trov;
+    }
+    function cercaAvanti() {
+      if (!cerca || !cercaStato) return;
+      var q = cerca.value.trim();
+      if (!q) { cercaStato.textContent = ""; kar.riga.classList.remove("trovata"); return; }
+      var trov = righeCheTrovano(q);
+      if (!trov.length) {
+        cercaStato.textContent = "Nessuna riga contiene «" + q + "».";
+        kar.riga.classList.remove("trovata");
+        return;
+      }
+      var scelta = trov[0];
+      for (var k = 0; k < trov.length; k++) {
+        if (trov[k] > kar.indice) { scelta = trov[k]; break; }
+      }
+      kar.audio.currentTime = Math.max(0, (kar.tempi[scelta] || 0) + kar.scartoVal);
+      kar.indice = scelta;
+      disegna();
+      kar.riga.classList.add("trovata");
+      cercaStato.textContent = "Riga " + (scelta + 1) + " · " + trov.length + (trov.length === 1 ? " risultato" : " risultati");
+    }
+    if (cerca) {
+      cerca.addEventListener("input", function () {
+        var q = cerca.value.trim();
+        if (!cercaStato) return;
+        if (!q) { cercaStato.textContent = ""; return; }
+        var n = righeCheTrovano(q).length;
+        cercaStato.textContent = n ? n + (n === 1 ? " riga trovata: premi Invio" : " righe trovate: premi Invio") : "nessuna riga trovata";
+      });
+      cerca.addEventListener("keydown", function (ev) {
+        if (ev.key === "Enter") { ev.preventDefault(); cercaAvanti(); }
+      });
+    }
+    if (cercaBtn) cercaBtn.addEventListener("click", cercaAvanti);
 
     // scorciatoie da tastiera
     document.addEventListener("keydown", function (ev) {
@@ -998,6 +1135,27 @@
     for (var k = 0; k < tasti.length; k++) {
       tasti[k].classList.toggle("in-coda", jb.codaBrani.indexOf(tasti[k].getAttribute("data-id")) !== -1);
     }
+    salvaCodaJb();
+  }
+
+  function salvaCodaJb() {
+    scrivi("mf-jukebox-coda", JSON.stringify(jb.codaBrani));
+  }
+
+  function caricaCodaJb() {
+    var salvata = leggi("mf-jukebox-coda", "");
+    if (salvata) {
+      try {
+        var a = JSON.parse(salvata);
+        if (Array.isArray(a)) {
+          jb.codaBrani = a.filter(function (id, i) { return i < 8 && a.indexOf(id) === i && !!branoDa(id); });
+        }
+      } catch (e) {}
+    }
+    if (jb.codaBrani.length && jb.stato) {
+      jb.stato.textContent = "coda ripristinata: " + jb.codaBrani.length + (jb.codaBrani.length === 1 ? " disco" : " dischi");
+    }
+    disegnaCoda();
   }
 
   function mostraGettoni() {
@@ -1050,6 +1208,7 @@
     jb.titolo.textContent = b.titolo;
     jb.stato.textContent = "in riproduzione · " + b.tipologia;
     jb.audio.src = b.file_mp3;
+    sessioneMedia(jb.audio, b, { avanti: function () { if (jb.attuale) registraStorico(jb.attuale); suonaProssimo(); } });
     jb.audio.volume = (parseInt(document.getElementById("jb-volume").value, 10) || 80) / 100;
     jb.audio.play().catch(function () {
       jb.stato.textContent = "premi di nuovo per partire";
@@ -1085,7 +1244,9 @@
     jb.audio.addEventListener("play", function () {
       jb.disco.classList.add("gira");
       document.getElementById("jb-avvia").textContent = "❚❚ Pausa";
+      if (jb.attuale) ultimoScrivi(jb.attuale.id);
     });
+    jb.audio.addEventListener("timeupdate", function () { posizioneMedia(jb.audio); });
     jb.audio.addEventListener("pause", function () {
       jb.disco.classList.remove("gira");
       document.getElementById("jb-avvia").textContent = "▶ Riproduci";
@@ -1169,6 +1330,8 @@
     }
     return { righe: righe, tempi: t, problemi: problemi };
   }
+  /* usata dal controllo del catalogo nell'Area autore */
+  window.MFControllaTempi = analizzaTempi;
 
   function apriControllo() {
     var finestra = document.getElementById("controllo");
@@ -1228,7 +1391,8 @@
     righe: [],
     tempi: [],
     giro: null,
-    indice: -1
+    indice: -1,
+    ultimoPasso: -1
   };
 
   function seguiDisegna() {
@@ -1277,7 +1441,7 @@
     sg.titolo.textContent = "Ascolta e segui · " + b.titolo;
     seguiDisegna();
     sg.audio.src = b.file_mp3;
-    sg.audio.currentTime = 0;
+    sessioneMedia(sg.audio, b);
     sg.audio.play().catch(function () {});
     if (typeof sg.finestra.showModal === "function") { if (!sg.finestra.open) sg.finestra.showModal(); }
     else sg.finestra.setAttribute("open", "");
@@ -1291,7 +1455,26 @@
     sg.finestra.addEventListener("close", function () { sg.audio.pause(); seguiFerma(); });
     sg.audio.addEventListener("loadedmetadata", function () {
       if (sg.brano && !tempiEffettivi(sg.brano)) sg.tempi = stimaTempi(sg.righe, sg.audio.duration || 210);
+      // riprendo dal punto in cui ci si era fermati
+      if (sg.brano) {
+        var punto = posLeggi(sg.brano.id);
+        var durata = sg.audio.duration;
+        if (punto > 5 && (!isFinite(durata) || punto < durata - 8)) {
+          try { sg.audio.currentTime = punto; } catch (e) {}
+        }
+      }
     });
+    sg.audio.addEventListener("play", function () { if (sg.brano) ultimoScrivi(sg.brano.id); });
+    sg.audio.addEventListener("timeupdate", function () {
+      if (!sg.brano) return;
+      var s = Math.floor(sg.audio.currentTime / 2);
+      if (s !== sg.ultimoPasso) { sg.ultimoPasso = s; posScrivi(sg.brano.id, sg.audio.currentTime); }
+      posizioneMedia(sg.audio);
+    });
+    sg.audio.addEventListener("pause", function () {
+      if (sg.brano && !sg.audio.ended) posScrivi(sg.brano.id, sg.audio.currentTime);
+    });
+    sg.audio.addEventListener("ended", function () { if (sg.brano) posScrivi(sg.brano.id, 0); });
   }
 
   function condividi(id) {
@@ -1305,6 +1488,58 @@
     } else {
       prompt("Copia il link:", url);
     }
+  }
+
+  /* ===================================================================
+     3d. Testo pulito: copia negli appunti e stampa
+     =================================================================== */
+  function testoConCrediti(b) {
+    return b.titolo + " — Danilo D'Auria\n\n" + (b.testo || "") +
+      "\n\nTesti originali di Danilo D'Auria · CC BY-NC-ND 4.0\n" +
+      "Musica e arrangiamento: Suno AI (piano gratuito, uso non commerciale)\n" +
+      "https://danilodauria.github.io/musica-free/?brano=" + encodeURIComponent(b.id);
+  }
+
+  function copiaTesto(btn) {
+    var b = branoDa(btn.getAttribute("data-id"));
+    if (!b) return;
+    var testo = testoConCrediti(b);
+    var fatto = function () {
+      btn.textContent = "Copiato ✓";
+      setTimeout(function () { btn.textContent = "Copia il testo"; }, 1800);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(testo).then(fatto).catch(function () { prompt("Copia il testo:", testo); });
+    } else {
+      prompt("Copia il testo:", testo);
+    }
+  }
+
+  function stampaTesto(id) {
+    var b = branoDa(id);
+    if (!b) return;
+    var w = window.open("", "_blank");
+    if (!w) { alert("Il browser ha bloccato la finestra di stampa: consentila e riprova."); return; }
+    var esc = function (s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    };
+    w.document.open();
+    w.document.write(
+      "<!doctype html><html lang=\"it\"><meta charset=\"utf-8\"><title>" + esc(b.titolo) + " · Musica Free</title>" +
+      "<style>body{font:16px/1.6 Georgia,serif;color:#111;max-width:70ch;margin:2cm auto;padding:0 1rem}" +
+      "h1{font-size:1.6rem;margin:0 0 4px}.crediti{font:14px/1.5 system-ui,sans-serif;color:#444;margin:0 0 22px}" +
+      "pre{font:inherit;white-space:pre-wrap;margin:0}" +
+      ".licenza{font:12px/1.5 system-ui,sans-serif;color:#555;border-top:1px solid #ccc;margin-top:28px;padding-top:10px}" +
+      "@media print{body{margin:0 auto}}</style><body>" +
+      "<h1>" + esc(b.titolo) + "</h1>" +
+      "<p class=\"crediti\">Testo: Danilo D'Auria · Musica: Suno AI (uso non commerciale) · " + esc(b.anno) + " · " + esc(b.tipologia) + "</p>" +
+      "<pre>" + esc(b.testo || "") + "</pre>" +
+      "<p class=\"licenza\">Testi originali di Danilo D'Auria, licenza CC BY-NC-ND 4.0: copia e condivisione gratuite citando l'autore; vietato l'uso commerciale e la modifica del testo. https://danilodauria.github.io/musica-free/</p>" +
+      "</body></html>"
+    );
+    w.document.close();
+    w.focus();
+    setTimeout(function () { try { w.print(); } catch (e) {} }, 350);
   }
 
   /* ===================================================================
@@ -1331,6 +1566,10 @@
       if (seg) { apriSegui(seg.getAttribute("data-id")); return; }
       var cond = ev.target.closest('[data-azione="condividi"]');
       if (cond) { condividi(cond.getAttribute("data-id")); return; }
+      var copia = ev.target.closest('[data-azione="copia"]');
+      if (copia) { copiaTesto(copia); return; }
+      var stampa = ev.target.closest('[data-azione="stampa"]');
+      if (stampa) { stampaTesto(stampa.getAttribute("data-id")); return; }
       var dl = ev.target.closest("[data-scarica]");
       if (dl) contaDownload(dl.getAttribute("data-id"));
     });
@@ -1350,6 +1589,39 @@
   /* ===================================================================
      5. Avvio
      =================================================================== */
+  function mostraRiprendi() {
+    var barra = document.getElementById("riprendi");
+    if (!barra) return;
+    var u = ultimoLeggi();
+    var b = u ? branoDa(u.id) : null;
+    if (!b) { barra.hidden = true; return; }
+    var punto = posLeggi(b.id);
+    barra.textContent = "";
+    var testo = document.createElement("span");
+    testo.textContent = "Riprendi «" + b.titolo + "»" + (punto > 5 ? " da " + secondi(punto) : "") + ".";
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "bottone minuto";
+    btn.textContent = "▶ Riprendi";
+    btn.addEventListener("click", function () { apriKaraoke(b.id); });
+    var chiudi = document.createElement("button");
+    chiudi.type = "button";
+    chiudi.className = "chiudi-riprendi";
+    chiudi.setAttribute("aria-label", "Nascondi il riprendi");
+    chiudi.textContent = "×";
+    chiudi.addEventListener("click", function () { barra.hidden = true; });
+    barra.appendChild(testo);
+    barra.appendChild(btn);
+    barra.appendChild(chiudi);
+    barra.hidden = false;
+  }
+
+  /* usata da chi vuole riprendere l'ultimo brano ascoltato */
+  window.MFRiprendi = function () {
+    var u = ultimoLeggi();
+    if (u && branoDa(u.id)) apriKaraoke(u.id);
+  };
+
   function avvia() {
     collegaKaraoke();
     collegaJukebox();
@@ -1396,7 +1668,7 @@
     // aspetta che il catalogo sia pronto, poi carica i numeri
     var tentativi = 0;
     (function attendi() {
-      if (catalogo().length) { caricaContatori(); disegnaGriglia(); return; }
+      if (catalogo().length) { caricaContatori(); caricaCodaJb(); disegnaGriglia(); mostraRiprendi(); return; }
       if (tentativi++ > 60) return;
       setTimeout(attendi, 250);
     })();

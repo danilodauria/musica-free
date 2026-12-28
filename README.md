@@ -96,6 +96,18 @@ Dopo 30–60 secondi GitHub Pages pubblica il brano e tutti lo possono ascoltare
 - **Riepilogo del catalogo**: brani totali, tipologie e anni in alto, più il totale dei download segnati da quel browser.
 - **Nota del brano**: campo facoltativo per una o due righe di presentazione, visibile nella scheda; si compila anche dall'Area autore.
 - **Modalità offline**: un service worker (`sw.js`) mette in cache pagina, catalogo, font e file già ascoltati; pagina e catalogo provano prima la rete.
+- **Ricordati dove eri**: pagina, karaoke e «Ascolta e segui» ripartono dal punto in cui ci si era fermati; in home compare una barra «Riprendi» con l'ultimo brano ascoltato. Il pulsante «Ricomincia da capo» nel karaoke riporta all'inizio.
+- **App installabile**: il manifest (`manifest.webmanifest`) e le icone PNG (`icona-192.png`, `icona-512.png`) permettono di installare il sito sul telefono, con la modalità offline già presente.
+- **Controlli sul blocco schermo**: titolo, artista e copertina compaiono sul blocco del telefono, con i tasti per play, pausa, brano prima e brano dopo (Media Session).
+- **Testo pulito**: ogni scheda ha «Copia il testo» (negli appunti, con crediti e link) e «Stampa il testo» (foglio pulito, senza banner né pulsanti); anche la stampa della pagina ha uno stile dedicato.
+- **Cerca nel karaoke**: un campo di ricerca salta alla riga del testo che contiene la parola e ripete la ricerca alle occorrenze successive; la ricerca del catalogo ora ferma l'evidenziazione appena si cambia filtro.
+- **Ascolta tutto di seguito**: il nuovo interruttore fa partire da solo il brano successivo dell'elenco in vista e mostra quale brano sta suonando.
+- **La mia scaletta**: il pulsante «☆ Scaletta» nelle schede salva i brani preferiti solo nel browser; dal pulsante in testa si apre la lista, con download ZIP dei soli brani scelti e svuotamento.
+- **Backup dei dati locali**: nel piede, «Esporta i miei dati» salva in un file JSON tempi ritoccati, download, posizione d'ascolto, scaletta, preferenze; «Importa i miei dati» li riporta. Il token non viene mai esportato.
+- **Ultimi brani aggiunti**: in home una sezione mostra i brani più recenti (elenco `ultimi` di `catalogo.json`, aggiornato anche dall'Area autore) e il pulsante «Vedi i brani nuovi» filtra il catalogo su di essi.
+- **Controllo del catalogo**: nell'Area autore, «Controlla il catalogo» verifica file MP3 e PDF mancanti, tempi incoerenti e file troppo pesanti (oltre 12 MB per l'MP3, 5 MB per il PDF).
+- **Indice**: il pulsante «Indice» apre l'elenco alfabetico per titolo e per tipologia, con salto diretto alla scheda del brano.
+- **Jukebox**: la coda resta anche chiudendo la pagina e si ritrova al riavvio; si può sempre svuotare con «Svuota coda».
 
 ## Note tecniche
 

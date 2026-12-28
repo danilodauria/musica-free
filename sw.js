@@ -1,10 +1,11 @@
 /* Musica Free — modalità offline semplice.
    Mette in cache la pagina, il catalogo, i font e i file già scaricati.
    Pagina e catalogo usano prima la rete; i file già visti restano in cache. */
-var CACHE = "musica-free-v1";
+var CACHE = "musica-free-v2";
 var BASE = self.registration.scope;
 var SHELL = [
   "./", "index.html", "app.js", "stile-extra.css", "catalogo.json", "fenice.svg",
+  "manifest.webmanifest", "icona-192.png", "icona-512.png",
   "fonti/fonti.css", "fonti/youngserif-400.woff2", "fonti/atkinson-400.woff2",
   "fonti/atkinson-700.woff2", "fonti/atkinson-400i.woff2", "fonti/jetbrains-400.woff2"
 ];

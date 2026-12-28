@@ -135,6 +135,53 @@ dialog.karaoke::backdrop, dialog.jukebox::backdrop{background:rgba(10,18,24,.85)
 .controllo-brano .controllo-titolo{margin:0;font-size:.95rem}
 .controllo-lista{margin:0;padding-left:22px;font-size:.86rem;line-height:1.55;color:var(--brace)}
 
+/* ---------- Riprendi, novità, ascolto di seguito ---------- */
+.riprendi{display:flex;flex-wrap:wrap;align-items:center;gap:10px;background:var(--morbido);border:1px solid var(--linea);border-left:4px solid var(--fuoco);border-radius:10px;padding:10px 14px;margin:14px 0 0;font-size:.92rem;color:var(--ink)}
+.riprendi[hidden]{display:none}
+.riprendi .chiudi-riprendi{margin-left:auto;background:none;border:0;color:var(--ink2);font-size:1.15rem;line-height:1;cursor:pointer;padding:2px 6px}
+.riprendi .chiudi-riprendi:hover{color:var(--brace)}
+
+.novita{background:var(--foglio);border:1px solid var(--linea);border-radius:var(--r);padding:16px 20px;margin-top:16px}
+.novita[hidden]{display:none}
+.novita-cima{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.novita-cima h2{font-size:1.1rem}
+.novita-elenco{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.novita-elenco li{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:.9rem;color:var(--ink2);border-top:1px dashed var(--linea);padding-top:8px}
+.novita-elenco li:first-child{border-top:0;padding-top:0}
+.novita-elenco .novita-info{flex:1;min-width:200px}
+.novita-elenco .novita-info b{color:var(--ink)}
+.novita-elenco button{font:700 .82rem var(--f-body);border:1px solid var(--linea);background:var(--bg);color:var(--brace);border-radius:8px;padding:6px 11px;cursor:pointer}
+.novita-elenco button:hover{background:var(--morbido)}
+.etichetta.nuovo{background:var(--oro);color:var(--notte);border-color:transparent;font-weight:700}
+
+.ascolta-tutto{display:inline-flex;align-items:center;gap:6px;font-size:.9rem}
+.stato-ascolta{font-size:.84rem;color:var(--ink2)}
+
+/* ---------- Testo pulito e scaletta ---------- */
+.azioni-extra button.in-scaletta{background:var(--morbido);border-color:var(--fuoco);color:var(--brace)}
+.scaletta-lista{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.scaletta-lista li{display:flex;align-items:center;gap:10px;background:var(--bg);border:1px solid var(--linea);border-radius:9px;padding:8px 10px;font-size:.92rem}
+.scaletta-lista .pos{font-family:var(--f-mono);font-size:.74rem;color:var(--ink2)}
+.scaletta-lista .nome{flex:1}
+.scaletta-lista .via{font:700 .8rem var(--f-body);border:1px solid var(--linea);background:var(--foglio);color:var(--ink);border-radius:7px;padding:5px 9px;cursor:pointer}
+.scaletta-lista .via:hover{border-color:var(--fuoco);color:var(--brace)}
+
+/* ---------- Indice ---------- */
+#indice{width:min(920px,100% - 2rem)}
+.indice-corpo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:20px;max-height:62vh;overflow:auto;padding-right:4px}
+.indice-titolo{margin:0 0 8px;font-family:var(--f-mono);font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ink2)}
+.indice-lettera{margin:12px 0 4px;font-family:var(--f-display);font-size:1rem;color:var(--brace)}
+.indice-lista{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.indice-lista a{font-size:.9rem;color:var(--ink);text-decoration:none;border-bottom:1px dotted var(--linea);padding:2px 0;display:inline-block}
+.indice-lista a:hover{color:var(--brace);border-bottom-color:var(--fuoco)}
+
+/* ---------- Cerca nel karaoke ---------- */
+.kar-cerca{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.kar-cerca input{font:inherit;font-size:.8rem;padding:5px 9px;border-radius:8px;border:1px solid #3d5766;background:#12232e;color:#eaf2f6;width:150px}
+.kar-cerca input::placeholder{color:#7d95a3}
+.kar-cerca b{font-family:var(--f-mono);font-size:.74rem;font-weight:400;color:var(--alba)}
+.kar-riga.trovata{color:var(--oro);text-decoration:underline;text-decoration-color:var(--fuoco);text-underline-offset:8px}
+
 /* ---------- Ascolta e segui ---------- */
 .segui-testo{max-height:52vh;overflow:auto;display:grid;gap:8px;padding:8px 4px;text-align:center;border-top:1px solid var(--linea)}
 .segui-testo p{margin:0;font-size:1rem;line-height:1.45;color:var(--ink2);transition:color .2s}
