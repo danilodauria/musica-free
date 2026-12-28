@@ -166,7 +166,24 @@
 
   function contaDownload(id) {
     var chiave = id + "__download";
+    try {
+      var tot = parseInt(localStorage.getItem("mf-download-locali") || "0", 10) || 0;
+      tot += 1;
+      localStorage.setItem("mf-download-locali", String(tot));
+      var per = parseInt(localStorage.getItem("mf-download-" + id) || "0", 10) || 0;
+      localStorage.setItem("mf-download-" + id, String(per + 1));
+      aggiornaDownloadLocali();
+    } catch (e) {}
     contatoreHit(chiave).then(function (v) { if (v !== null) mostraContatore(chiave, v); }).catch(function () {});
+  }
+
+  function aggiornaDownloadLocali() {
+    var dl = document.getElementById("download-locali");
+    if (!dl) return;
+    var tot = 0;
+    try { tot = parseInt(localStorage.getItem("mf-download-locali") || "0", 10) || 0; } catch (e) {}
+    dl.textContent = tot ? "Download segnati da questo browser: " + tot : "";
+    dl.hidden = !tot;
   }
 
   /* ===================================================================
@@ -730,6 +747,31 @@
       document.getElementById("kar-regia-stato").textContent = "Tempi riportati alla stima automatica.";
       kar.indice = -1; aggiorna();
     });
+    var btnExport = document.getElementById("kar-export-tempi");
+    if (btnExport) btnExport.addEventListener("click", function () {
+      if (!kar.brano) return;
+      var dati = { id: kar.brano.id, titolo: kar.brano.titolo, tempi: kar.tempi };
+      var blob = new Blob([JSON.stringify(dati, null, 2) + "\n"], { type: "application/json" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url; a.download = kar.brano.id + "_tempi.json";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 30000);
+      document.getElementById("kar-regia-stato").textContent = "Tempi esportati in " + a.download + ".";
+    });
+    var btnSalva = document.getElementById("kar-salva-catalogo");
+    if (btnSalva) btnSalva.addEventListener("click", async function () {
+      if (!kar.brano) return;
+      var stato = document.getElementById("kar-regia-stato");
+      if (!window.MFSalvaTempi) { stato.textContent = "Salvataggio non disponibile in questa pagina."; return; }
+      stato.textContent = "Salvo i tempi nel catalogo…";
+      try {
+        await window.MFSalvaTempi(kar.brano.id, kar.tempi);
+        stato.textContent = "Tempi salvati in catalogo.json. Tra 30–60 secondi valgono per tutti.";
+      } catch (err) {
+        stato.textContent = "Errore: " + err.message;
+      }
+    });
 
     kar.finestra.addEventListener("close", function () {
       kar.audio.pause();
@@ -1097,6 +1139,175 @@
   }
 
   /* ===================================================================
+     3b. Controllo sincrono dei tempi
+     =================================================================== */
+  function tempiEffettivi(b) {
+    var righe = spezzaTesto(b.testo);
+    var manuali = tempiDi(b.id);
+    if (manuali && manuali.length === righe.length) return manuali;
+    if (Array.isArray(b.tempi) && b.tempi.length === righe.length) return b.tempi.slice();
+    return null;
+  }
+
+  function analizzaTempi(b) {
+    var righe = spezzaTesto(b.testo);
+    var t = tempiEffettivi(b);
+    var problemi = [];
+    if (!t) return { righe: righe, tempi: null, problemi: [{ tipo: "nessun-tempo", testo: "Nessun tempo salvato: il karaoke lo misura al primo ascolto." }] };
+    for (var i = 1; i < t.length; i++) {
+      if (t[i] < t[i - 1]) {
+        problemi.push({ tipo: "ordine", riga: i, testo: righe[i] || "", quando: t[i] });
+      }
+    }
+    var prevSung = -1;
+    for (var k = 0; k < t.length; k++) {
+      if (eSezione(righe[k])) continue;
+      if (prevSung >= 0 && t[k] - t[prevSung] > 6) {
+        problemi.push({ tipo: "ritardo", riga: k, testo: righe[k] || "", quando: t[k], gap: t[k] - t[prevSung] });
+      }
+      prevSung = k;
+    }
+    return { righe: righe, tempi: t, problemi: problemi };
+  }
+
+  function apriControllo() {
+    var finestra = document.getElementById("controllo");
+    var corpo = document.getElementById("controllo-corpo");
+    if (!finestra || !corpo) return;
+    corpo.textContent = "";
+    var totale = 0;
+    catalogo().forEach(function (b) {
+      var r = analizzaTempi(b);
+      if (!r.problemi.length) return;
+      totale += r.problemi.length;
+      var blocco = document.createElement("div");
+      blocco.className = "controllo-brano";
+      var h = document.createElement("p");
+      h.className = "controllo-titolo";
+      var forte = document.createElement("b");
+      forte.textContent = b.titolo;
+      h.appendChild(forte);
+      h.appendChild(document.createTextNode(" · " + r.problemi.length + " segnalazioni"));
+      blocco.appendChild(h);
+      var ul = document.createElement("ul");
+      ul.className = "controllo-lista";
+      r.problemi.forEach(function (pr) {
+        var li = document.createElement("li");
+        if (pr.tipo === "ritardo") li.textContent = "Riga " + (pr.riga + 1) + " in ritardo di " + pr.gap.toFixed(1) + " s: " + pr.testo.slice(0, 60) + (pr.testo.length > 60 ? "…" : "");
+        else if (pr.tipo === "ordine") li.textContent = "Riga " + (pr.riga + 1) + " fuori ordine: " + pr.testo.slice(0, 60);
+        else li.textContent = pr.testo;
+        ul.appendChild(li);
+      });
+      blocco.appendChild(ul);
+      var apri = document.createElement("button");
+      apri.type = "button";
+      apri.className = "bottone chiaro minuto";
+      apri.textContent = "Apri il karaoke";
+      apri.addEventListener("click", function () { if (finestra.open) finestra.close(); apriKaraoke(b.id); });
+      blocco.appendChild(apri);
+      corpo.appendChild(blocco);
+    });
+    if (!totale) {
+      var ok = document.createElement("p");
+      ok.textContent = "Tutto a posto: nessuna riga in ritardo oltre 6 secondi e nessuna riga fuori ordine.";
+      corpo.appendChild(ok);
+    }
+    if (typeof finestra.showModal === "function") { if (!finestra.open) finestra.showModal(); }
+    else finestra.setAttribute("open", "");
+  }
+
+  /* ===================================================================
+     3c. Ascolta e segui: testo intero con la riga accesa
+     =================================================================== */
+  var sg = {
+    finestra: document.getElementById("segui-testo"),
+    audio: document.getElementById("segui-audio"),
+    righeEl: document.getElementById("segui-righe"),
+    titolo: document.getElementById("segui-titolo"),
+    brano: null,
+    righe: [],
+    tempi: [],
+    giro: null,
+    indice: -1
+  };
+
+  function seguiDisegna() {
+    if (!sg.righeEl) return;
+    sg.righeEl.textContent = "";
+    sg.righe.forEach(function (testo, i) {
+      var p = document.createElement("p");
+      if (eSezione(testo)) { p.className = "sezione"; p.textContent = testo.replace(/[\[\]]/g, ""); }
+      else p.textContent = testo;
+      p.setAttribute("data-riga", String(i));
+      sg.righeEl.appendChild(p);
+    });
+  }
+  function seguiAggiorna() {
+    if (!sg.audio || !sg.righeEl) return;
+    var tempi = sg.tempi;
+    if (!tempi || !tempi.length) return;
+    var t = sg.audio.currentTime;
+    var i = 0;
+    for (var k = 0; k < tempi.length; k++) if (t + 0.001 >= tempi[k]) i = k; else break;
+    var corrente = i;
+    while (corrente < sg.righe.length && eSezione(sg.righe[corrente])) corrente++;
+    if (corrente >= sg.righe.length) corrente = sg.righe.length - 1;
+    if (corrente !== sg.indice) {
+      sg.indice = corrente;
+      var accesi = sg.righeEl.querySelectorAll(".ora");
+      for (var a = 0; a < accesi.length; a++) accesi[a].classList.remove("ora");
+      var nodo = sg.righeEl.querySelector('[data-riga="' + corrente + '"]');
+      if (nodo) { nodo.classList.add("ora"); nodo.scrollIntoView({ block: "center", behavior: "smooth" }); }
+    }
+  }
+  function seguiCiclo() {
+    if (!sg.finestra || !sg.finestra.open) { seguiFerma(); return; }
+    seguiAggiorna();
+    sg.giro = requestAnimationFrame(seguiCiclo);
+  }
+  function seguiFerma() { if (sg.giro) cancelAnimationFrame(sg.giro); sg.giro = null; }
+  function apriSegui(id) {
+    var b = branoDa(id);
+    if (!b || !sg.finestra) return;
+    sg.brano = b;
+    sg.righe = spezzaTesto(b.testo);
+    if (!sg.righe.length) sg.righe = ["Testo non ancora inserito per questo brano."];
+    sg.tempi = tempiEffettivi(b) || stimaTempi(sg.righe, 210);
+    sg.indice = -1;
+    sg.titolo.textContent = "Ascolta e segui · " + b.titolo;
+    seguiDisegna();
+    sg.audio.src = b.file_mp3;
+    sg.audio.currentTime = 0;
+    sg.audio.play().catch(function () {});
+    if (typeof sg.finestra.showModal === "function") { if (!sg.finestra.open) sg.finestra.showModal(); }
+    else sg.finestra.setAttribute("open", "");
+    seguiFerma();
+    seguiCiclo();
+  }
+  function collegaSegui() {
+    if (!sg.finestra) return;
+    var chiudi = document.getElementById("segui-chiudi");
+    if (chiudi) chiudi.addEventListener("click", function () { sg.audio.pause(); sg.finestra.close(); });
+    sg.finestra.addEventListener("close", function () { sg.audio.pause(); seguiFerma(); });
+    sg.audio.addEventListener("loadedmetadata", function () {
+      if (sg.brano && !tempiEffettivi(sg.brano)) sg.tempi = stimaTempi(sg.righe, sg.audio.duration || 210);
+    });
+  }
+
+  function condividi(id) {
+    var b = branoDa(id);
+    if (!b) return;
+    var url = location.origin + location.pathname + "?brano=" + encodeURIComponent(b.id);
+    if (navigator.share) {
+      navigator.share({ title: b.titolo + " · Musica Free", text: "Ascolta " + b.titolo + " di Danilo D'Auria", url: url }).catch(function () {});
+    } else if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(function () { alert("Link copiato: " + url); }).catch(function () { prompt("Copia il link:", url); });
+    } else {
+      prompt("Copia il link:", url);
+    }
+  }
+
+  /* ===================================================================
      4. Collegamenti con le schede dei brani
      =================================================================== */
   function collegaSchede() {
@@ -1116,6 +1327,10 @@
         setTimeout(function () { c.textContent = "Aggiungi al jukebox"; }, 1600);
         return;
       }
+      var seg = ev.target.closest('[data-azione="segui"]');
+      if (seg) { apriSegui(seg.getAttribute("data-id")); return; }
+      var cond = ev.target.closest('[data-azione="condividi"]');
+      if (cond) { condividi(cond.getAttribute("data-id")); return; }
       var dl = ev.target.closest("[data-scarica]");
       if (dl) contaDownload(dl.getAttribute("data-id"));
     });
@@ -1138,7 +1353,33 @@
   function avvia() {
     collegaKaraoke();
     collegaJukebox();
+    collegaSegui();
     collegaSchede();
+
+    var btnCaso = document.getElementById("btn-caso");
+    if (btnCaso) btnCaso.addEventListener("click", function () {
+      var lista = catalogo();
+      if (!lista.length) return;
+      var b = lista[Math.floor(Math.random() * lista.length)];
+      apriKaraoke(b.id);
+    });
+    var btnControllo = document.getElementById("btn-controllo");
+    if (btnControllo) btnControllo.addEventListener("click", apriControllo);
+    var chiudiControllo = document.getElementById("chiudi-controllo");
+    if (chiudiControllo) chiudiControllo.addEventListener("click", function () { var f = document.getElementById("controllo"); if (f) f.close(); });
+
+    // scorciatoie da tastiera per il catalogo
+    document.addEventListener("keydown", function (ev) {
+      if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      if (document.querySelector("dialog[open]")) return;
+      var t = ev.target.tagName;
+      if (t === "INPUT" || t === "TEXTAREA" || t === "SELECT") return;
+      if (ev.key === "/") { ev.preventDefault(); var f = document.getElementById("f-testo"); if (f) f.focus(); }
+      else if (ev.key === "r" || ev.key === "R") {
+        var lista = catalogo();
+        if (lista.length) { var b = lista[Math.floor(Math.random() * lista.length)]; apriKaraoke(b.id); }
+      }
+    });
 
     ["btn-karaoke", "btn-karaoke-2"].forEach(function (id) {
       var b = document.getElementById(id);

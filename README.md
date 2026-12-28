@@ -86,6 +86,17 @@ Il token si salva solo nel browser (con l'opzione «Ricorda su questo PC»): non
 
 Dopo 30–60 secondi GitHub Pages pubblica il brano e tutti lo possono ascoltare e scaricare.
 
+## Funzioni aggiunte
+
+- **Controllo sincrono**: il pulsante mostra, per ogni brano, le righe in ritardo (oltre 6 secondi dalla riga cantata prima) e quelle fuori ordine; da li si apre il karaoke.
+- **Regia dei tempi**: oltre a «Segna questa riga» e «Ripristina la stima», si possono **esportare** i tempi in un file JSON e **salvarli nel catalogo** su GitHub (serve il token dell'Area autore).
+- **Ascolta e segui**: ogni scheda apre il testo intero e accende la riga cantata mentre l'audio va.
+- **Condividi**: un pulsante copia il link del brano (`?brano=<id>`), che apre la pagina già sulla scheda giusta.
+- **Brano a caso**: sceglie un brano del catalogo e apre il karaoke. Tasto rapido `r`; `/` porta alla ricerca.
+- **Riepilogo del catalogo**: brani totali, tipologie e anni in alto, più il totale dei download segnati da quel browser.
+- **Nota del brano**: campo facoltativo per una o due righe di presentazione, visibile nella scheda; si compila anche dall'Area autore.
+- **Modalità offline**: un service worker (`sw.js`) mette in cache pagina, catalogo, font e file già ascoltati; pagina e catalogo provano prima la rete.
+
 ## Note tecniche
 
 - Sito statico, senza backend, senza cookie e senza tracciamento.

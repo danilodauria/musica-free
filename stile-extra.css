@@ -125,3 +125,19 @@ dialog.karaoke::backdrop, dialog.jukebox::backdrop{background:rgba(10,18,24,.85)
   .kar-comandi .gruppo{padding:5px 9px;font-size:.76rem}
   .kar-riga{font-size:clamp(1.3rem,7vw,2rem)}
 }
+
+/* ---------- Nota del brano e scheda evidenziata ---------- */
+.nota-brano{margin:0;font-size:.88rem;line-height:1.5;color:var(--ink);background:var(--morbido);border-left:3px solid var(--fuoco);border-radius:0 8px 8px 0;padding:8px 12px}
+.brano.evidenza{border-color:var(--fuoco);box-shadow:0 0 0 4px color-mix(in srgb,var(--fuoco) 30%,transparent)}
+
+/* ---------- Controllo sincrono ---------- */
+.controllo-brano{border:1px solid var(--linea);border-radius:12px;padding:12px;background:var(--bg);display:grid;gap:8px}
+.controllo-brano .controllo-titolo{margin:0;font-size:.95rem}
+.controllo-lista{margin:0;padding-left:22px;font-size:.86rem;line-height:1.55;color:var(--brace)}
+
+/* ---------- Ascolta e segui ---------- */
+.segui-testo{max-height:52vh;overflow:auto;display:grid;gap:8px;padding:8px 4px;text-align:center;border-top:1px solid var(--linea)}
+.segui-testo p{margin:0;font-size:1rem;line-height:1.45;color:var(--ink2);transition:color .2s}
+.segui-testo p.ora{color:var(--brace);font-weight:700;font-size:1.12rem}
+.segui-testo p.sezione{font-family:var(--f-mono);font-size:.74rem;letter-spacing:.12em;text-transform:uppercase;color:var(--ink2);margin-top:8px}
+.segui-testo p.sezione.ora{color:var(--fuoco)}

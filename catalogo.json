@@ -379,7 +379,8 @@
         154.73,
         156.15,
         158.15
-      ]
+      ],
+      "nota": "Brano contro ogni confine e ogni calcolo che decide chi vale."
     },
     {
       "id": "valerio-er-bomber-del-suo-papa",
@@ -552,7 +553,8 @@
         178.03,
         178.18,
         183.88
-      ]
+      ],
+      "nota": "Brano sull'impegno civile: custodire la natura e la memoria, non possederle."
     },
     {
       "id": "non-di-questo-mondo",
@@ -605,7 +607,8 @@
         201.76,
         208.47,
         208.62
-      ]
+      ],
+      "nota": "Brano sulla fede e sulla giustizia: si sta nel mondo senza appartenergli."
     },
     {
       "id": "voi-siete-casa",
@@ -662,7 +665,8 @@
         199.93,
         204.9,
         206.9
-      ]
+      ],
+      "nota": "Dedica alla famiglia: un abbraccio che resta casa anche quando si è lontani."
     }
   ]
 }

@@ -163,6 +163,8 @@
     <div class="azioni-testa">
       <button type="button" class="bottone" id="btn-karaoke">🎤 Karaoke</button>
       <button type="button" class="bottone" id="btn-jukebox">🪙 Jukebox</button>
+      <button type="button" class="bottone" id="btn-caso">🎲 Brano a caso</button>
+      <button type="button" class="bottone secondario" id="btn-controllo">🔄 Controllo sincrono</button>
       <button type="button" class="bottone secondario" id="btn-testo" aria-pressed="false">A+ Testo più grande</button>
       <a class="bottone secondario" href="https://danilodauria.github.io/">Torna al sito principale</a>
       <button type="button" class="bottone secondario" id="btn-autore">Area autore · carica un brano</button>
@@ -188,6 +190,8 @@
       </div>
     </div>
     <p class="conteggio" id="conteggio" aria-live="polite">Carico il catalogo…</p>
+    <p class="nota" id="riepilogo-catalogo" style="margin:0;font-size:.88rem;color:var(--ink2)"></p>
+    <p class="nota" id="download-locali" style="margin:0;font-size:.88rem;color:var(--ink2)" hidden></p>
   </section>
 
   <div class="selezione">
@@ -283,6 +287,10 @@
         <label for="a-testo">Testo del brano (facoltativo, ma consigliato)</label>
         <textarea id="a-testo" placeholder="Incolla qui il testo: comparirà nella scheda del brano."></textarea>
       </div>
+      <div class="campo">
+        <label for="a-nota">Nota sul brano (facoltativa, una o due righe)</label>
+        <input id="a-nota" type="text" placeholder="Esempio: brano nato da un ricordo di famiglia.">
+      </div>
       <div class="avanzamento" aria-hidden="true"><span id="barra"></span></div>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
         <button type="submit" class="bottone minuto" id="pubblica">Pubblica il brano su GitHub</button>
@@ -299,6 +307,35 @@
       <p class="aiuto">Dopo il caricamento, GitHub Pages impiega circa 30–60 secondi per mostrare il brano online. I nomi dei file vengono creati in automatico dal titolo.</p>
       <pre class="registro" id="registro" aria-live="polite">Pronto.</pre>
     </form>
+  </div>
+</dialog>
+
+<!-- ===================== Controllo sincrono ===================== -->
+<dialog id="controllo" aria-labelledby="titolo-controllo">
+  <div class="modale">
+    <div class="intesta">
+      <div>
+        <h2 id="titolo-controllo">Controllo sincrono</h2>
+        <p class="aiuto">Righe in ritardo (oltre 6 secondi dalla riga cantata prima) o fuori ordine, in tutti i brani.</p>
+      </div>
+      <button type="button" class="chiudi" id="chiudi-controllo" aria-label="Chiudi">×</button>
+    </div>
+    <div class="box" id="controllo-corpo"></div>
+  </div>
+</dialog>
+
+<!-- ===================== Ascolta e segui ===================== -->
+<dialog id="segui-testo" aria-labelledby="segui-titolo">
+  <div class="modale">
+    <div class="intesta">
+      <div>
+        <h2 id="segui-titolo">Ascolta e segui</h2>
+        <p class="aiuto">Il testo intero, con la riga cantata accesa.</p>
+      </div>
+      <button type="button" class="chiudi" id="segui-chiudi" aria-label="Chiudi">×</button>
+    </div>
+    <audio id="segui-audio" controls preload="metadata"></audio>
+    <div class="segui-testo" id="segui-righe" aria-live="polite"></div>
   </div>
 </dialog>
 
@@ -352,6 +389,8 @@
         <p style="margin:0">Fai partire il brano, poi premi «Segna questa riga» all'inizio di ogni verso: il tempo resta salvato su questo dispositivo.</p>
         <button type="button" id="kar-segna">Segna questa riga</button>
         <button type="button" id="kar-annulla-tempo">Ripristina la stima</button>
+        <button type="button" id="kar-export-tempi">Esporta i miei tempi</button>
+        <button type="button" id="kar-salva-catalogo">Salva nel catalogo</button>
         <span id="kar-regia-stato" aria-live="polite"></span>
       </div>
     </div>
@@ -559,6 +598,7 @@
     li.appendChild(et);
 
     li.appendChild(el("p", "crediti", "Testo: Danilo D'Auria · Musica: Suno AI (uso non commerciale)"));
+    if (b.nota) li.appendChild(el("p", "nota-brano", b.nota));
 
     var audio = document.createElement("audio");
     audio.controls = true;
@@ -626,7 +666,17 @@
     coda.setAttribute("data-azione", "coda");
     coda.setAttribute("data-id", b.id);
     coda.textContent = "Aggiungi al jukebox";
-    extra.appendChild(kara); extra.appendChild(coda);
+    var segui = document.createElement("button");
+    segui.type = "button";
+    segui.setAttribute("data-azione", "segui");
+    segui.setAttribute("data-id", b.id);
+    segui.textContent = "Ascolta e segui";
+    var cond = document.createElement("button");
+    cond.type = "button";
+    cond.setAttribute("data-azione", "condividi");
+    cond.setAttribute("data-id", b.id);
+    cond.textContent = "Condividi";
+    extra.appendChild(kara); extra.appendChild(coda); extra.appendChild(segui); extra.appendChild(cond);
     li.appendChild(extra);
 
     var det = document.createElement("details");
@@ -651,7 +701,28 @@
       lista.length === 1 ? " brano in vista su " + catalogo.brani.length + " in totale." : " brani in vista su " + catalogo.brani.length + " in totale."
     ));
     selTutti.checked = lista.length > 0 && lista.every(function(b){ return scelti.has(b.id); });
+    aggiornaRiepilogo();
     aggiornaScelta();
+  }
+
+  function aggiornaRiepilogo(){
+    var rip = document.getElementById("riepilogo-catalogo");
+    if (!rip) return;
+    var anni = {}, tipi = {};
+    catalogo.brani.forEach(function(b){
+      anni[b.anno] = (anni[b.anno] || 0) + 1;
+      tipi[b.tipologia] = 1;
+    });
+    var nTipi = Object.keys(tipi).length;
+    var anniTxt = Object.keys(anni).sort().map(function(a){ return a + ": " + anni[a]; }).join(" · ");
+    rip.textContent = catalogo.brani.length + " brani in catalogo · " + nTipi + " tipologie · " + anniTxt;
+    var dl = document.getElementById("download-locali");
+    if (dl){
+      var tot = 0;
+      try { tot = parseInt(localStorage.getItem("mf-download-locali") || "0", 10) || 0; } catch (e){}
+      dl.textContent = tot ? "Download segnati da questo browser: " + tot : "";
+      dl.hidden = !tot;
+    }
   }
 
   function aggiornaScelta(){
@@ -951,6 +1022,7 @@
     var mp3 = document.getElementById("a-mp3").files[0];
     var pdf = document.getElementById("a-pdf").files[0];
     var testo = document.getElementById("a-testo").value.trim();
+    var nota = document.getElementById("a-nota").value.trim();
     var pubblica = document.getElementById("pubblica");
 
     if (!titolo){ scriviLog("Scrivi il titolo del brano."); return; }
@@ -1067,6 +1139,7 @@
         testo: testo
       };
       if (tempiKaraoke) nuovo.tempi = tempiKaraoke;
+      if (nota) nuovo.nota = nota;
       dati.brani.unshift(nuovo);
       dati.autore = dati.autore || "Danilo D'Auria";
       dati.licenza = dati.licenza || "CC BY-NC-ND 4.0";
@@ -1121,6 +1194,23 @@
     });
   }
 
+  /* salva i tempi karaoke di un brano nel catalogo su GitHub (usata dalla Regia) */
+  window.MFSalvaTempi = async function(id, tempi){
+    var token = leggiToken();
+    if (!token) throw new Error("Serve il token: aprilo dall'Area autore e salvalo in questo browser.");
+    var r = await fetch("https://api.github.com/repos/" + REPO + "/contents/catalogo.json?ref=" + RAMO, { headers: intestazioni(token) });
+    if (!r.ok) throw new Error("Lettura catalogo non riuscita (" + r.status + ")");
+    var file = await r.json();
+    var dati = JSON.parse(daB64utf8(file.content));
+    var trovato = false;
+    (dati.brani || []).forEach(function(b){ if (b.id === id){ b.tempi = tempi.slice(); trovato = true; } });
+    if (!trovato) throw new Error("Brano non trovato nel catalogo");
+    var corpo = { message: "Aggiorno i tempi karaoke di " + id, content: b64utf8(JSON.stringify(dati, null, 2) + "\n"), branch: RAMO, sha: file.sha };
+    var p = await fetch("https://api.github.com/repos/" + REPO + "/contents/catalogo.json", { method: "PUT", headers: intestazioni(token), body: JSON.stringify(corpo) });
+    if (!p.ok) throw new Error("Scrittura non riuscita (" + p.status + ")");
+    return true;
+  };
+
   /* ---------- avvio ---------- */
   fetch("catalogo.json", { cache: "no-store" })
     .then(function(r){ if (!r.ok) throw new Error("Catalogo non trovato"); return r.json(); })
@@ -1131,6 +1221,13 @@
       disegna();
       window.MF = { brani: function(){ return catalogo.brani; } };
       document.dispatchEvent(new CustomEvent("catalogo-pronto"));
+      try {
+        var p = new URLSearchParams(location.search).get("brano");
+        if (p){
+          var card = document.getElementById("brano-" + p);
+          if (card) setTimeout(function(){ card.scrollIntoView({behavior: "smooth", block: "center"}); card.classList.add("evidenza"); }, 120);
+        }
+      } catch (e){}
     })
     .catch(function(err){
       conteggio.textContent = "Non riesco a leggere il catalogo (" + err.message + ").";
@@ -1139,4 +1236,11 @@
 })();
 </script>
 <script src="app.js" defer></script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function(){
+    navigator.serviceWorker.register("sw.js").catch(function(){});
+  });
+}
+</script>
 </html>
