@@ -1,0 +1,28 @@
+name: Aggiorna sito (temporaneo)
+on:
+  push:
+    paths:
+      - '.github/workflows/aggiorna-temp.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  aggiorna:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scarica e scompatta
+        run: |
+          curl -sSL -o /tmp/pagina.html "https://tmpfiles.org/wZAV8qkRAS62/mf-sw.zip"
+          LINK=$(grep -oE 'https://tmpfiles.org/dl/[^"]+' /tmp/pagina.html | head -1)
+          echo "Link: $LINK"
+          curl -sSL -o /tmp/sito.zip "$LINK"
+          unzip -o /tmp/sito.zip -d .
+          ls -la
+      - name: Commit e push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "Service worker: cache v3 per distribuire app.js corretto"
+          git push
