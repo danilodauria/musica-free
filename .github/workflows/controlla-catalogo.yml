@@ -1,0 +1,28 @@
+name: Controllo catalogo
+
+on:
+  push:
+    paths:
+      - 'catalogo.json'
+      - 'archivio/**'
+      - 'strumenti/controlla-catalogo.mjs'
+      - '.github/workflows/controlla-catalogo.yml'
+  pull_request:
+    paths:
+      - 'catalogo.json'
+      - 'archivio/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  controllo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Controlla il catalogo
+        run: node strumenti/controlla-catalogo.mjs
