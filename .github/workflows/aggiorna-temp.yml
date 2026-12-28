@@ -27,5 +27,11 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           if git diff --cached --quiet; then echo "niente da committare"; exit 0; fi
-          git commit -m "Aggiornamento sito: tempi rimisurati, MP3 leggeri e nuove funzioni"
-          git push origin HEAD:main
+          if ! git commit -m "Aggiornamento sito: tempi rimisurati, MP3 leggeri e nuove funzioni" > /tmp/log.txt 2>&1; then
+            echo "::error::COMMIT FALLITO: $(tr '\n' ' ' < /tmp/log.txt | cut -c1-350)"
+            exit 1
+          fi
+          if ! git push origin HEAD:main > /tmp/log.txt 2>&1; then
+            echo "::error::PUSH FALLITO: $(tr '\n' ' ' < /tmp/log.txt | cut -c1-350)"
+            exit 1
+          fi
