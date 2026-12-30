@@ -1,0 +1,31 @@
+name: Aggiorna catalogo (temporaneo)
+
+on:
+  push:
+    paths:
+      - '.github/workflows/aggiorna-temp.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  aggiorna:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Scarica lo zip e aggiorna il sito
+        run: |
+          set -e
+          curl -sSL -o /tmp/pagina.html "https://tmpfiles.org/wJeGwxr0TPno/mf-aggiorna.zip"
+          URL=$(grep -o 'https://tmpfiles.org/dl/[^"]*' /tmp/pagina.html | head -1)
+          echo "link: $URL"
+          curl -sSL -o /tmp/mf.zip "$URL"
+          unzip -o /tmp/mf.zip -d .
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -- . ':!.github/workflows'
+          if git diff --cached --quiet; then echo 'Niente da aggiornare'; exit 0; fi
+          git commit -m "Aggiungo il brano La Soglia di Casa"
+          git push origin HEAD:main
