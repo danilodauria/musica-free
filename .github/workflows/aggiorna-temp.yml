@@ -1,0 +1,37 @@
+name: aggiorna-temp
+on:
+  push:
+    paths:
+      - '.github/workflows/aggiorna-temp.yml'
+permissions:
+  contents: write
+jobs:
+  aggiorna:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Scarica e scompatta
+        run: |
+          set -e
+          curl -sL "https://tmpfiles.org/woe9wc94ipLA/mf-aggiorna.zip" -o /tmp/pagina.html
+          LINK=$(grep -o 'https://tmpfiles.org/dl/[^"]*' /tmp/pagina.html | head -1)
+          echo "link: $LINK"
+          curl -sL "$LINK" -o /tmp/agg.zip
+          ls -la /tmp/agg.zip
+          unzip -o -q /tmp/agg.zip -d .
+      - name: Committa
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -- . ':!.github/workflows'
+          if git diff --cached --quiet; then echo "niente da committare"; exit 0; fi
+          if ! git commit -m "Aggiungo i brani La strada di casa e L'Ombra del Desiderio" > /tmp/log.txt 2>&1; then
+            echo "::error::COMMIT FALLITO: $(tr '\n' ' ' < /tmp/log.txt | cut -c1-350)"
+            exit 1
+          fi
+          if ! git push origin HEAD:main > /tmp/log.txt 2>&1; then
+            echo "::error::PUSH FALLITO: $(tr '\n' ' ' < /tmp/log.txt | cut -c1-350)"
+            exit 1
+          fi
